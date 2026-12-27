@@ -29,7 +29,11 @@ import {
   renderWaTemplate,
   timeToMinutes,
 } from '../lib/utils';
-import { fetchWhatsAppServerStatus, sendAndLogWhatsApp } from '../lib/whatsappService';
+import {
+  dispatchQueuedWhatsAppLog,
+  fetchWhatsAppServerStatus,
+  sendAndLogWhatsApp,
+} from '../lib/whatsappService';
 import type {
   AttendanceRecord,
   Holiday,
@@ -76,6 +80,8 @@ export function WhatsAppView({
   const [contactSearch, setContactSearch] = useState('');
   const [editingPhone, setEditingPhone] = useState<{ nis: string; parentName: string; parentPhone: string } | null>(null);
   const [sendingBulk, setSendingBulk] = useState(false);
+  const [sendingQueue, setSendingQueue] = useState(false);
+  const [retryingLogId, setRetryingLogId] = useState<string | null>(null);
   const [toast, setToast] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
   const showToast = (type: 'ok' | 'err', text: string) => {
@@ -123,6 +129,64 @@ export function WhatsAppView({
       handleFirestoreError(error, OperationType.LIST, 'whatsappLogs');
     } finally {
       setLoadingLogs(false);
+    }
+  };
+
+  const queuedLogs = useMemo(
+    () => logs.filter((l) => l.deliveryStatus === 'menunggu'),
+    [logs]
+  );
+
+  const handleDispatchOneLog = async (log: WhatsAppLog) => {
+    setRetryingLogId(log.id);
+    try {
+      const contact = studentContacts.get(log.nis);
+      const res = await dispatchQueuedWhatsAppLog({
+        logId: log.id,
+        phone: contact?.parentPhone || '',
+        message: log.messagePreview,
+        mode: settings.waMode,
+      });
+      await loadLogs();
+      if (res.deliveryStatus === 'terkirim') {
+        showToast('ok', `Pesan WhatsApp ke orang tua ${log.studentName} berhasil terkirim.`);
+      } else if (res.deliveryStatus === 'simulasi') {
+        showToast('ok', `Log ${log.studentName} diproses dalam mode simulasi.`);
+      } else {
+        showToast('err', res.errorMessage || `Gagal mengirim pesan untuk ${log.studentName}.`);
+      }
+    } finally {
+      setRetryingLogId(null);
+    }
+  };
+
+  const handleDispatchQueue = async () => {
+    if (queuedLogs.length === 0 || sendingQueue) return;
+    setSendingQueue(true);
+    let okCount = 0;
+    let failCount = 0;
+    try {
+      for (const log of queuedLogs) {
+        const contact = studentContacts.get(log.nis);
+        const res = await dispatchQueuedWhatsAppLog({
+          logId: log.id,
+          phone: contact?.parentPhone || '',
+          message: log.messagePreview,
+          mode: settings.waMode,
+        });
+        if (res.deliveryStatus === 'terkirim' || res.deliveryStatus === 'simulasi') {
+          okCount++;
+        } else {
+          failCount++;
+        }
+      }
+      await loadLogs();
+      showToast(
+        failCount > 0 ? 'err' : 'ok',
+        `Antrean selesai diproses: ${okCount} berhasil, ${failCount} gagal.`
+      );
+    } finally {
+      setSendingQueue(false);
     }
   };
 
@@ -557,17 +621,37 @@ export function WhatsAppView({
 
       {tab === 'logs' && (
         <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-          <div className="p-4 border-b border-slate-200 flex items-center justify-between">
-            <p className="text-xs font-semibold text-slate-700">Riwayat Pengiriman Notifikasi (Terbaru di Atas)</p>
-            <button
-              type="button"
-              onClick={() => void loadLogs()}
-              disabled={loadingLogs}
-              className="inline-flex items-center gap-1 px-3 py-1.5 text-xs border border-slate-300 rounded-lg hover:bg-slate-50 cursor-pointer"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${loadingLogs ? 'animate-spin' : ''}`} />
-              Muat Ulang
-            </button>
+          <div className="p-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p className="text-xs font-semibold text-slate-700">Riwayat Pengiriman Notifikasi (Terbaru di Atas)</p>
+              {queuedLogs.length > 0 && (
+                <p className="text-[11px] text-amber-700 mt-0.5">
+                  Ada {queuedLogs.length} pesan berstatus Antrean (biasanya berasal dari scan oleh Petugas Piket yang tidak memiliki akses nomor HP orang tua).
+                </p>
+              )}
+            </div>
+            <div className="flex items-center gap-2">
+              {queuedLogs.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => void handleDispatchQueue()}
+                  disabled={sendingQueue}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg cursor-pointer disabled:opacity-50"
+                >
+                  <Send className="w-3.5 h-3.5" />
+                  {sendingQueue ? 'Mengirim Antrean...' : `Kirim Antrean (${queuedLogs.length})`}
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => void loadLogs()}
+                disabled={loadingLogs}
+                className="inline-flex items-center gap-1 px-3 py-1.5 text-xs border border-slate-300 rounded-lg hover:bg-slate-50 cursor-pointer"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${loadingLogs ? 'animate-spin' : ''}`} />
+                Muat Ulang
+              </button>
+            </div>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
@@ -578,13 +662,14 @@ export function WhatsAppView({
                   <th className="py-2.5 px-4 whitespace-nowrap">Peristiwa</th>
                   <th className="py-2.5 px-4 whitespace-nowrap">Penerima</th>
                   <th className="py-2.5 px-4 whitespace-nowrap">Status</th>
-                  <th className="py-2.5 px-4">Ringkasan Pesan</th>
+                  <th className="py-2.5 px-4">Ringkasan Pesan / Error</th>
+                  <th className="py-2.5 px-4 whitespace-nowrap text-right">Aksi</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {logs.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="py-10 text-center text-slate-500">
+                    <td colSpan={7} className="py-10 text-center text-slate-500">
                       Belum ada riwayat notifikasi WhatsApp.
                     </td>
                   </tr>
@@ -619,8 +704,29 @@ export function WhatsAppView({
                                 : 'Simulasi'}
                         </span>
                       </td>
-                      <td className="py-2.5 px-4 text-slate-600 max-w-md truncate" title={l.errorMessage || l.messagePreview}>
-                        {l.errorMessage ? `Error: ${l.errorMessage}` : l.messagePreview}
+                      <td className="py-2.5 px-4 text-slate-600 max-w-md">
+                        {l.errorMessage ? (
+                          <p className="text-red-700 font-medium break-words">{l.errorMessage}</p>
+                        ) : (
+                          <p className="truncate" title={l.messagePreview}>{l.messagePreview}</p>
+                        )}
+                      </td>
+                      <td className="py-2.5 px-4 text-right whitespace-nowrap">
+                        {(l.deliveryStatus === 'menunggu' || l.deliveryStatus === 'gagal') && (
+                          <button
+                            type="button"
+                            disabled={retryingLogId === l.id || sendingQueue}
+                            onClick={() => void handleDispatchOneLog(l)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-white bg-[#0F2942] hover:bg-[#163A5C] rounded-md cursor-pointer disabled:opacity-50"
+                          >
+                            <Send className="w-3 h-3" />
+                            {retryingLogId === l.id
+                              ? 'Mengirim...'
+                              : l.deliveryStatus === 'gagal'
+                                ? 'Coba Lagi'
+                                : 'Kirim'}
+                          </button>
+                        )}
                       </td>
                     </tr>
                   ))

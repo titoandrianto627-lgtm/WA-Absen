@@ -1,4 +1,4 @@
-import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
+import { addDoc, collection, doc, serverTimestamp, updateDoc } from 'firebase/firestore';
 import { auth, db, handleFirestoreError, OperationType } from './firebase';
 import type {
   WaDeliveryStatus,
@@ -163,4 +163,103 @@ export async function sendAndLogWhatsApp(params: {
   }
 
   return { deliveryStatus, errorMessage: errorMessage || undefined, provider };
+}
+
+export async function dispatchQueuedWhatsAppLog(params: {
+  logId: string;
+  phone: string;
+  message: string;
+  mode: WaMode;
+}): Promise<{ deliveryStatus: WaDeliveryStatus; errorMessage?: string; provider: string; recipientLabel: string }> {
+  const user = auth.currentUser;
+  if (!user) {
+    throw new Error('Pengguna belum terautentikasi.');
+  }
+
+  let deliveryStatus: WaDeliveryStatus = 'gagal';
+  let provider = 'gateway';
+  let errorMessage = '';
+  const recipientLabel = maskPhoneNumber(params.phone);
+
+  if (params.mode === 'nonaktif') {
+    return {
+      deliveryStatus: 'menunggu',
+      provider: 'nonaktif',
+      errorMessage: 'Mode pengiriman WhatsApp sedang Nonaktif. Ubah ke Aktif via Gateway Server terlebih dahulu.',
+      recipientLabel,
+    };
+  }
+
+  if (!params.phone.trim()) {
+    deliveryStatus = 'gagal';
+    provider = 'validasi';
+    errorMessage = 'Nomor WhatsApp orang tua belum diisi pada Database Siswa / Nomor Orang Tua.';
+  } else if (params.mode === 'simulasi') {
+    deliveryStatus = 'simulasi';
+    provider = 'simulasi_lokal';
+  } else {
+    try {
+      let token = await user.getIdToken();
+      let res = await fetch('/api/whatsapp/send', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          phone: params.phone,
+          message: params.message,
+          mode: params.mode,
+        }),
+      });
+      if (res.status === 401) {
+        token = await user.getIdToken(true);
+        res = await fetch('/api/whatsapp/send', {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${token}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            phone: params.phone,
+            message: params.message,
+            mode: params.mode,
+          }),
+        });
+      }
+      if (res.status === 404) {
+        deliveryStatus = 'gagal';
+        provider = 'gateway';
+        errorMessage = 'HTTP 404: Endpoint server WhatsApp tidak aktif di alamat ini. Gunakan tautan ais-dev-...';
+      } else {
+        const json = (await res.json()) as {
+          ok?: boolean;
+          deliveryStatus?: WaDeliveryStatus;
+          provider?: string;
+          error?: string;
+          errorMessage?: string;
+        };
+        deliveryStatus = json.deliveryStatus || (res.ok ? 'terkirim' : 'gagal');
+        provider = json.provider || 'gateway';
+        errorMessage = json.errorMessage || json.error || '';
+      }
+    } catch (err) {
+      deliveryStatus = 'gagal';
+      provider = 'gateway';
+      errorMessage = err instanceof Error ? err.message.slice(0, 200) : 'Kesalahan jaringan.';
+    }
+  }
+
+  try {
+    await updateDoc(doc(db, 'whatsappLogs', params.logId), {
+      deliveryStatus,
+      provider: provider.slice(0, 40),
+      recipientLabel: recipientLabel.slice(0, 60),
+      errorMessage: errorMessage.slice(0, 300),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, `whatsappLogs/${params.logId}`);
+  }
+
+  return { deliveryStatus, errorMessage: errorMessage || undefined, provider, recipientLabel };
 }
