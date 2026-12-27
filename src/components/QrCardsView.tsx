@@ -12,7 +12,6 @@ import {
   Loader2,
   X,
 } from 'lucide-react';
-import { SchoolCrest } from './SchoolCrest';
 import { speakIndonesian } from '../lib/soundEffects';
 import type { SchoolSettings, Student } from '../types';
 
@@ -62,41 +61,71 @@ function drawRoundedRect(
   ctx.closePath();
 }
 
-function wrapTextLines(
+function fitSingleLineText(
   ctx: CanvasRenderingContext2D,
   text: string,
-  maxWidth: number,
-  maxLines = 2
-): string[] {
-  const words = text.trim().split(/\s+/);
-  const lines: string[] = [];
-  let current = '';
-
-  for (const word of words) {
-    const test = current ? `${current} ${word}` : word;
-    if (ctx.measureText(test).width <= maxWidth) {
-      current = test;
-    } else {
-      if (current) lines.push(current);
-      current = word;
-      if (lines.length === maxLines - 1) break;
-    }
+  maxWidth: number
+): string {
+  let out = text.trim();
+  while (ctx.measureText(out).width > maxWidth && out.length > 4) {
+    out = `${out.slice(0, -4)}...`;
   }
-  if (current) lines.push(current);
+  return out;
+}
 
-  if (lines.length === maxLines) {
-    const lastIdx = maxLines - 1;
-    let last = lines[lastIdx];
-    while (ctx.measureText(last).width > maxWidth && last.length > 3) {
-      last = `${last.slice(0, -4)}...`;
-    }
-    lines[lastIdx] = last;
-  }
+function drawQrBadgeCircle(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number) {
+  const grad = ctx.createLinearGradient(cx - r, cy + r, cx + r, cy - r);
+  grad.addColorStop(0, '#0F2942');
+  grad.addColorStop(1, '#2563EB');
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.fillStyle = grad;
+  ctx.fill();
 
-  return lines;
+  // Crisp minimalist mini QR finder icon
+  ctx.strokeStyle = '#FFFFFF';
+  ctx.lineWidth = 2.6;
+  const s = r * 0.44;
+  ctx.strokeRect(cx - s, cy - s, s * 0.85, s * 0.85);
+  ctx.strokeRect(cx + s * 0.15, cy - s, s * 0.85, s * 0.85);
+  ctx.strokeRect(cx - s, cy + s * 0.15, s * 0.85, s * 0.85);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(cx + s * 0.15, cy + s * 0.15, s * 0.38, s * 0.38);
+  ctx.fillRect(cx + s * 0.62, cy + s * 0.62, s * 0.38, s * 0.38);
+}
+
+function drawWhatsAppBadgeCircle(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number) {
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.fillStyle = '#16A34A';
+  ctx.fill();
+
+  // Minimal white speech bubble outline
+  ctx.strokeStyle = '#FFFFFF';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.arc(cx, cy - 1, r * 0.5, 0.25 * Math.PI, 2.05 * Math.PI);
+  ctx.lineTo(cx - r * 0.45, cy + r * 0.48);
+  ctx.closePath();
+  ctx.stroke();
+
+  // Minimal inner handset dot/check mark
+  ctx.strokeStyle = '#FFFFFF';
+  ctx.lineWidth = 3;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  ctx.moveTo(cx - r * 0.2, cy - r * 0.02);
+  ctx.lineTo(cx - r * 0.03, cy + r * 0.16);
+  ctx.lineTo(cx + r * 0.24, cy - r * 0.18);
+  ctx.stroke();
 }
 
 async function renderCardPngDataUrl(student: Student, settings: SchoolSettings): Promise<string> {
+  if (typeof document !== 'undefined' && document.fonts?.ready) {
+    await document.fonts.ready;
+  }
+
   const canvas = document.createElement('canvas');
   canvas.width = CARD_WIDTH_PX;
   canvas.height = CARD_HEIGHT_PX;
@@ -106,165 +135,97 @@ async function renderCardPngDataUrl(student: Student, settings: SchoolSettings):
   const W = CARD_WIDTH_PX;
   const H = CARD_HEIGHT_PX;
 
-  // Background white with rounded corners clip
-  ctx.fillStyle = '#FFFFFF';
+  // Clip rounded matte card silhouette
+  ctx.save();
+  drawRoundedRect(ctx, 0, 0, W, H, 42);
+  ctx.clip();
+
+  // Clean soft warm-white card background
+  ctx.fillStyle = '#FCFBF9';
   ctx.fillRect(0, 0, W, H);
 
-  // Subtle background diamond watermark (matching clean KTP portrait style)
-  ctx.save();
-  ctx.translate(W / 2, H * 0.56);
-  ctx.rotate(Math.PI / 4);
-  ctx.fillStyle = 'rgba(15, 41, 66, 0.032)';
-  ctx.fillRect(-230, -230, 460, 460);
-  ctx.restore();
+  // Subtle matte paper grain speckles
+  ctx.fillStyle = 'rgba(15, 23, 42, 0.018)';
+  for (let i = 0; i < 650; i++) {
+    const gx = (i * 197 + 31) % W;
+    const gy = (i * 353 + 73) % H;
+    ctx.fillRect(gx, gy, 2, 2);
+  }
 
-  // Left crimson red triangle accent
-  ctx.beginPath();
-  ctx.moveTo(0, H * 0.43);
-  ctx.lineTo(132, H * 0.56);
-  ctx.lineTo(0, H * 0.69);
-  ctx.closePath();
-  ctx.fillStyle = '#DC2626';
-  ctx.fill();
+  // Top Header: Wide uppercase sans "SAPA MAJA"
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'top';
+  ctx.fillStyle = '#111111';
+  ctx.font = '700 66px "Montserrat", "Plus Jakarta Sans", sans-serif';
+  ctx.fillText('SAPA MAJA', W / 2, 66);
 
-  // Secondary subtle red accent triangle on bottom-left edge
-  ctx.beginPath();
-  ctx.moveTo(0, H * 0.61);
-  ctx.lineTo(74, H * 0.69);
-  ctx.lineTo(0, H * 0.77);
-  ctx.closePath();
-  ctx.fillStyle = '#991B1B';
-  ctx.fill();
+  // Elegant thin cursive script line right underneath
+  ctx.fillStyle = '#18181B';
+  ctx.font = '400 78px "Sacramento", cursive';
+  ctx.fillText('Absensi Siswa!', W / 2, 148);
 
-  // Bottom-right diagonal corner ribbon
-  ctx.beginPath();
-  ctx.moveTo(W * 0.76, H);
-  ctx.lineTo(W, H * 0.855);
-  ctx.lineTo(W, H);
-  ctx.closePath();
-  ctx.fillStyle = '#DC2626';
-  ctx.fill();
+  // Large crisp edge-to-edge black QR Code (no heavy box border)
+  const qrPayload = student.qrPayload || `SAPAMAJA:${student.nis}`;
+  const qrSize = 420;
+  const qrCanvas = document.createElement('canvas');
+  await QRCode.toCanvas(qrCanvas, qrPayload, {
+    width: qrSize,
+    margin: 0,
+    errorCorrectionLevel: 'M',
+    color: { dark: '#111111', light: '#FCFBF9' },
+  });
+  ctx.drawImage(qrCanvas, (W - qrSize) / 2, 268, qrSize, qrSize);
 
-  // Outer card thin border
-  ctx.strokeStyle = '#E2E8F0';
-  ctx.lineWidth = 3;
-  drawRoundedRect(ctx, 1.5, 1.5, W - 3, H - 3, 28);
-  ctx.stroke();
+  // Typewriter student name line directly beneath QR
+  ctx.fillStyle = '#18181B';
+  ctx.font = '700 28px "Courier Prime", "JetBrains Mono", monospace';
+  const displayName = fitSingleLineText(ctx, student.name, W - 76);
+  ctx.fillText(displayName, W / 2, 720);
 
-  // Header Logo (if available)
-  const logoSrc = settings.schoolLogoUrl || '/assets/aistudio/SAPA_MAJA__Absensi_QR_Camp_ernik_808d030c.png';
-  const logoImg = await loadImage(logoSrc);
-  if (logoImg) {
+  // Two clean circular icon badges side-by-side (matching reference layout)
+  const badgeY = 795;
+  const badgeR = 29;
+  const schoolLogo = await loadImage(settings.schoolLogoUrl || '');
+  if (schoolLogo) {
     ctx.save();
     ctx.beginPath();
-    ctx.arc(82, 86, 40, 0, Math.PI * 2);
+    ctx.arc(W / 2 - 36, badgeY, badgeR, 0, Math.PI * 2);
     ctx.closePath();
     ctx.clip();
-    ctx.drawImage(logoImg, 42, 46, 80, 80);
+    ctx.drawImage(schoolLogo, W / 2 - 36 - badgeR, badgeY - badgeR, badgeR * 2, badgeR * 2);
     ctx.restore();
     ctx.beginPath();
-    ctx.arc(82, 86, 40, 0, Math.PI * 2);
+    ctx.arc(W / 2 - 36, badgeY, badgeR, 0, Math.PI * 2);
     ctx.strokeStyle = '#E2E8F0';
     ctx.lineWidth = 2;
     ctx.stroke();
   } else {
-    ctx.fillStyle = '#0F2942';
-    ctx.beginPath();
-    ctx.arc(82, 86, 38, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#FFFFFF';
-    ctx.font = '700 24px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('SM', 82, 87);
+    drawQrBadgeCircle(ctx, W / 2 - 36, badgeY, badgeR);
+  }
+  drawWhatsAppBadgeCircle(ctx, W / 2 + 36, badgeY, badgeR);
+
+  // Bottom minimalist typewriter info stack
+  ctx.fillStyle = '#27272A';
+  ctx.font = '400 23px "Courier Prime", "JetBrains Mono", monospace';
+  const bottomLines = [
+    `NIS : ${student.nis}`,
+    `KELAS ${student.className.toUpperCase()}`,
+    'SMAN 1 Majalaya Karawang',
+    `NPSN ${settings.npsn || '69915810'} · TP ${settings.academicYear || '2026/2027'}`,
+  ];
+  let y = 852;
+  for (const line of bottomLines) {
+    ctx.fillText(fitSingleLineText(ctx, line, W - 64), W / 2, y);
+    y += 32;
   }
 
-  // Header Left Text: SAPA MAJA + subtitle
-  ctx.textAlign = 'left';
-  ctx.textBaseline = 'top';
-  ctx.fillStyle = '#0F172A';
-  ctx.font = '800 32px sans-serif';
-  ctx.fillText('SAPA MAJA', 142, 58);
-
-  ctx.fillStyle = '#64748B';
-  ctx.font = '600 18px sans-serif';
-  ctx.fillText('KARTU ABSENSI SISWA', 142, 96);
-
-  // Header Right Text: SMAN1 / MAJALAYA
-  ctx.textAlign = 'right';
-  ctx.fillStyle = '#DC2626';
-  ctx.font = '800 28px sans-serif';
-  ctx.fillText('SMAN 1', W - 46, 58);
-  ctx.fillStyle = '#0F172A';
-  ctx.font = '700 19px sans-serif';
-  ctx.fillText('MAJALAYA', W - 46, 94);
-
-  // Header divider line
-  ctx.beginPath();
-  ctx.moveTo(42, 152);
-  ctx.lineTo(W - 42, 152);
-  ctx.strokeStyle = '#E2E8F0';
-  ctx.lineWidth = 2;
-  ctx.stroke();
-
-  // Student Name (uppercase, centered, up to 2 lines)
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'top';
-  ctx.fillStyle = '#0F172A';
-  const nameUpper = student.name.toUpperCase();
-  ctx.font = nameUpper.length > 26 ? '800 31px sans-serif' : '800 35px sans-serif';
-  const nameLines = wrapTextLines(ctx, nameUpper, W - 96, 2);
-  let yCursor = nameLines.length > 1 ? 238 : 262;
-  for (const line of nameLines) {
-    ctx.fillText(line, W / 2, yCursor);
-    yCursor += 42;
-  }
-
-  // NIS
-  ctx.fillStyle = '#334155';
-  ctx.font = '600 23px monospace';
-  ctx.fillText(`NIS : ${student.nis}`, W / 2, yCursor + 20);
-
-  // Class label
-  ctx.fillStyle = '#B91C1C';
-  ctx.font = '800 26px sans-serif';
-  ctx.fillText(`KELAS ${student.className.toUpperCase()}`, W / 2, yCursor + 66);
-
-  // QR Container card
-  const qrPayload = student.qrPayload || `SAPAMAJA:${student.nis}`;
-  const qrSize = 370;
-  const qrBoxSize = qrSize + 44;
-  const qrBoxX = (W - qrBoxSize) / 2;
-  const qrBoxY = 446;
-
-  ctx.save();
-  ctx.shadowColor = 'rgba(15, 23, 42, 0.08)';
-  ctx.shadowBlur = 18;
-  ctx.shadowOffsetY = 6;
-  ctx.fillStyle = '#FFFFFF';
-  drawRoundedRect(ctx, qrBoxX, qrBoxY, qrBoxSize, qrBoxSize, 26);
-  ctx.fill();
   ctx.restore();
 
-  ctx.strokeStyle = '#E2E8F0';
+  // Soft outer border hairline
+  ctx.strokeStyle = '#E4E4E7';
   ctx.lineWidth = 2.5;
-  drawRoundedRect(ctx, qrBoxX, qrBoxY, qrBoxSize, qrBoxSize, 26);
+  drawRoundedRect(ctx, 1.25, 1.25, W - 2.5, H - 2.5, 42);
   ctx.stroke();
-
-  const qrCanvas = document.createElement('canvas');
-  await QRCode.toCanvas(qrCanvas, qrPayload, {
-    width: qrSize,
-    margin: 1,
-    errorCorrectionLevel: 'M',
-    color: { dark: '#000000', light: '#FFFFFF' },
-  });
-  ctx.drawImage(qrCanvas, qrBoxX + 22, qrBoxY + 22, qrSize, qrSize);
-
-  // Bottom payload code
-  ctx.fillStyle = '#475569';
-  ctx.font = '600 20px monospace';
-  ctx.textAlign = 'center';
-  ctx.fillText(qrPayload, W / 2, H - 72);
 
   return canvas.toDataURL('image/png');
 }
@@ -275,10 +236,10 @@ function QrCardImage({ payload }: { payload: string }) {
   useEffect(() => {
     let alive = true;
     void QRCode.toDataURL(payload, {
-      width: 320,
-      margin: 1,
+      width: 360,
+      margin: 0,
       errorCorrectionLevel: 'M',
-      color: { dark: '#000000', light: '#FFFFFF' },
+      color: { dark: '#111111', light: '#FCFBF9' },
     })
       .then((url) => {
         if (alive) setSrc(url);
@@ -293,7 +254,7 @@ function QrCardImage({ payload }: { payload: string }) {
 
   if (!src) {
     return (
-      <div className="w-full aspect-square bg-slate-100 rounded-lg animate-pulse flex items-center justify-center">
+      <div className="w-full aspect-square bg-stone-100 rounded-md animate-pulse flex items-center justify-center">
         <Loader2 className="w-5 h-5 text-slate-400 animate-spin" />
       </div>
     );
@@ -332,7 +293,7 @@ function SingleQrCard({
     <div
       className={`qr-card-outer flex flex-col rounded-2xl border p-3 transition-all ${
         selected
-          ? 'bg-red-50/70 border-red-400 shadow-[0_6px_24px_-12px_rgba(220,38,38,0.35)]'
+          ? 'bg-emerald-50/70 border-emerald-500 shadow-[0_6px_24px_-12px_rgba(16,185,129,0.35)]'
           : 'bg-white border-slate-200/90 hover:border-slate-300 shadow-[0_4px_18px_-12px_rgba(15,23,42,0.18)]'
       }`}
     >
@@ -344,7 +305,7 @@ function SingleQrCard({
           className="inline-flex items-center gap-2 text-xs font-bold text-slate-700 hover:text-slate-900 cursor-pointer min-w-0"
         >
           {selected ? (
-            <CheckSquare className="w-4 h-4 text-red-600 shrink-0" />
+            <CheckSquare className="w-4 h-4 text-emerald-600 shrink-0" />
           ) : (
             <Square className="w-4 h-4 text-slate-400 shrink-0" />
           )}
@@ -355,113 +316,106 @@ function SingleQrCard({
         </span>
       </div>
 
-      {/* Actual KTP Portrait Card Surface (ALWAYS crisp white even in dark mode!) */}
+      {/* Minimalist Boutique Portrait QR Card Surface (ALWAYS crisp warm-white even in dark mode!) */}
       <div
-        className={`qr-print-card qr-card-surface relative w-full aspect-[53.98/85.6] rounded-xl border overflow-hidden flex flex-col justify-between p-3.5 ${
-          selected ? 'border-red-300 border-dashed' : 'border-slate-200 border-dashed'
+        className={`qr-print-card qr-card-surface relative w-full aspect-[53.98/85.6] rounded-[20px] border overflow-hidden flex flex-col items-center justify-between px-4 py-4 text-center ${
+          selected ? 'border-emerald-400 border-dashed' : 'border-zinc-200'
         }`}
-        style={{ backgroundColor: '#FFFFFF', color: '#0F172A' }}
+        style={{
+          backgroundColor: '#FCFBF9',
+          color: '#111111',
+          backgroundImage:
+            'radial-gradient(rgba(15,23,42,0.025) 1px, transparent 1px)',
+          backgroundSize: '9px 9px',
+        }}
       >
-        {/* Subtle center diamond watermark */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute left-1/2 top-[56%] -translate-x-1/2 -translate-y-1/2 w-[72%] aspect-square rotate-45 rounded-sm"
-          style={{ backgroundColor: 'rgba(15, 41, 66, 0.035)' }}
-        />
-
-        {/* Left crimson geometric wedge */}
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 100 180"
-          className="pointer-events-none absolute left-0 top-[36%] h-[42%] w-auto"
-          preserveAspectRatio="none"
-        >
-          <polygon points="0,0 82,72 0,144" fill="#DC2626" />
-          <polygon points="0,98 46,138 0,178" fill="#991B1B" />
-        </svg>
-
-        {/* Bottom-right crimson corner triangle */}
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 100 100"
-          className="pointer-events-none absolute right-0 bottom-0 w-[26%] aspect-square"
-          preserveAspectRatio="none"
-        >
-          <polygon points="100,0 100,100 0,100" fill="#DC2626" />
-        </svg>
-
-        {/* Header */}
-        <div
-          className="relative z-10 flex items-center justify-between gap-2 pb-2.5"
-          style={{ borderBottom: '1px solid #E2E8F0' }}
-        >
-          <div className="flex items-center gap-2 min-w-0">
-            <SchoolCrest
-              src={settings.schoolLogoUrl}
-              sizeClass="w-8 h-8 shrink-0"
-              alt="Logo SAPA MAJA"
-            />
-            <div className="min-w-0 leading-tight">
-              <p
-                className="font-display font-extrabold text-[11px] tracking-tight truncate"
-                style={{ color: '#0F172A' }}
-              >
-                SAPA MAJA
-              </p>
-              <p
-                className="text-[7.5px] font-semibold tracking-wider uppercase truncate"
-                style={{ color: '#64748B' }}
-              >
-                Kartu Absensi Siswa
-              </p>
-            </div>
-          </div>
-          <div className="text-right leading-none shrink-0">
-            <p className="font-display font-extrabold text-[11px]" style={{ color: '#DC2626' }}>
-              SMAN 1
-            </p>
-            <p
-              className="font-display font-bold text-[7.5px] tracking-wider uppercase mt-0.5"
-              style={{ color: '#0F172A' }}
-            >
-              MAJALAYA
-            </p>
-          </div>
-        </div>
-
-        {/* Center Identity & QR */}
-        <div className="relative z-10 flex-1 flex flex-col items-center justify-center text-center gap-2 py-2 px-1">
-          <div className="space-y-0.5 w-full">
-            <p
-              className="font-display font-extrabold text-[12px] sm:text-[13px] leading-tight uppercase line-clamp-2"
-              style={{ color: '#0F172A' }}
-            >
-              {student.name}
-            </p>
-            <p className="font-mono text-[9.5px] font-semibold tabular-nums" style={{ color: '#334155' }}>
-              NIS : {student.nis}
-            </p>
-            <p
-              className="text-[9.5px] font-extrabold uppercase tracking-wide"
-              style={{ color: '#B91C1C' }}
-            >
-              KELAS {student.className}
-            </p>
-          </div>
-
-          <div
-            className="w-[68%] aspect-square rounded-xl p-2 shadow-sm flex items-center justify-center"
-            style={{ backgroundColor: '#FFFFFF', border: '1px solid #E2E8F0' }}
+        {/* Top Heading: Bold Sans + Airy Cursive Script */}
+        <div className="w-full pt-1 leading-none">
+          <p
+            className="font-bold uppercase tracking-[0.14em] text-[22px] sm:text-[24px] leading-none"
+            style={{
+              fontFamily: '"Montserrat", "Plus Jakarta Sans", sans-serif',
+              color: '#111111',
+            }}
           >
-            <QrCardImage payload={qrPayload} />
-          </div>
+            SAPA MAJA
+          </p>
+          <p
+            className="leading-none mt-0.5 text-[32px] sm:text-[35px]"
+            style={{
+              fontFamily: '"Sacramento", cursive',
+              color: '#18181B',
+            }}
+          >
+            Absensi Siswa!
+          </p>
         </div>
 
-        {/* Footer payload */}
-        <div className="relative z-10 text-center pb-0.5">
-          <p className="font-mono text-[8.5px] font-semibold truncate" style={{ color: '#475569' }}>
-            {qrPayload}
+        {/* Large Centered Pure Black QR Code (no inner box border) */}
+        <div className="w-[74%] aspect-square flex items-center justify-center my-1">
+          <QrCardImage payload={qrPayload} />
+        </div>
+
+        {/* Student Name + Circular Badges + Bottom Typewriter Stack */}
+        <div className="w-full flex flex-col items-center gap-1.5 pb-0.5">
+          <p
+            className="text-[12px] font-bold leading-tight truncate max-w-full px-1"
+            style={{
+              fontFamily: '"Courier Prime", "JetBrains Mono", monospace',
+              color: '#18181B',
+            }}
+            title={student.name}
+          >
+            {student.name}
           </p>
+
+          {/* Two circular badges matching the minimalist reference style */}
+          <div className="flex items-center justify-center gap-2 py-0.5">
+            {settings.schoolLogoUrl ? (
+              <img
+                src={settings.schoolLogoUrl}
+                alt="Logo sekolah"
+                className="w-6 h-6 rounded-full object-cover border border-zinc-200 bg-white"
+              />
+            ) : (
+              <span
+                className="w-6 h-6 rounded-full inline-flex items-center justify-center text-white"
+                style={{ background: 'linear-gradient(135deg, #0F2942 0%, #2563EB 100%)' }}
+              >
+                <svg viewBox="0 0 24 24" className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="2.2">
+                  <rect x="3" y="3" width="7" height="7" rx="1" />
+                  <rect x="14" y="3" width="7" height="7" rx="1" />
+                  <rect x="3" y="14" width="7" height="7" rx="1" />
+                  <path d="M14 14h3v3h-3zM19 19h2v2h-2z" fill="currentColor" stroke="none" />
+                </svg>
+              </span>
+            )}
+            <span
+              className="w-6 h-6 rounded-full inline-flex items-center justify-center text-white"
+              style={{ backgroundColor: '#16A34A' }}
+            >
+              <svg viewBox="0 0 24 24" className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
+                <path d="M9.5 12.2l1.7 1.7 3.5-3.6" />
+              </svg>
+            </span>
+          </div>
+
+          {/* Stacked Typewriter Metadata */}
+          <div
+            className="text-[9.5px] leading-[1.38] tracking-[0.02em]"
+            style={{
+              fontFamily: '"Courier Prime", "JetBrains Mono", monospace',
+              color: '#27272A',
+            }}
+          >
+            <p className="tabular-nums">NIS : {student.nis}</p>
+            <p className="uppercase">KELAS {student.className}</p>
+            <p>SMAN 1 Majalaya Karawang</p>
+            <p className="tabular-nums">
+              NPSN {settings.npsn || '69915810'} · TP {settings.academicYear || '2026/2027'}
+            </p>
+          </div>
         </div>
       </div>
 
