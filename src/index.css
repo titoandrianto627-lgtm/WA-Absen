@@ -292,6 +292,80 @@
   background: #94A3B8;
 }
 
+/* Login showcase typography & gentle motion */
+@keyframes gradient-flow {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+@keyframes text-reveal-up {
+  0% {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes soft-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+.animate-gradient-text {
+  background-size: 260% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: gradient-flow 6s ease-in-out infinite;
+}
+
+.animate-shimmer-bar {
+  background-size: 220% 100%;
+  animation: gradient-flow 5s ease-in-out infinite;
+}
+
+.animate-text-reveal {
+  animation: text-reveal-up 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-text-reveal-delay-1 {
+  animation: text-reveal-up 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.14s both;
+}
+
+.animate-text-reveal-delay-2 {
+  animation: text-reveal-up 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.28s both;
+}
+
+.animate-float-soft {
+  animation: soft-float 5.5s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-gradient-text,
+  .animate-shimmer-bar,
+  .animate-text-reveal,
+  .animate-text-reveal-delay-1,
+  .animate-text-reveal-delay-2,
+  .animate-float-soft {
+    animation: none !important;
+  }
+}
+
 /* Print layout for Student QR Cards */
 @media print {
   .no-print {

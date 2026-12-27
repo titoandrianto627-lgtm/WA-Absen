@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { LogOut, ShieldAlert } from 'lucide-react';
-import { BOOTSTRAPPED_ADMIN_EMAIL, LOGIN_CAMPUS_URL } from '../lib/utils';
+import { BOOTSTRAPPED_ADMIN_EMAIL } from '../lib/utils';
 
 const SAPA_MAJA_LOGO_URL = '/assets/aistudio/SAPA_MAJA__Absensi_QR_Camp_ernik_808d030c.png';
 
@@ -19,64 +19,100 @@ export function LoginView({
   onGoogleLogin,
   onSignOut,
 }: LoginViewProps) {
-  const [campusFailed, setCampusFailed] = useState(false);
   const [logoFailed, setLogoFailed] = useState(false);
 
   return (
     <div className="min-h-screen w-full bg-[#080B0F] grid grid-cols-1 lg:grid-cols-12">
-      {/* Left Full-Bleed Visual Panel */}
-      <div className="relative hidden lg:flex lg:col-span-6 min-h-screen overflow-hidden flex-col justify-end bg-[#0F2942]">
-        {!campusFailed && (
-          <img
-            src={LOGIN_CAMPUS_URL}
-            alt="SMA Negeri 1 Majalaya Karawang"
-            referrerPolicy="no-referrer"
-            onError={() => setCampusFailed(true)}
-            className="absolute inset-0 w-full h-full object-cover"
-          />
-        )}
-        <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/35 to-black/15" />
+      {/* Left Full-Height Official SAPA MAJA Visual Panel */}
+      <div className="relative hidden lg:flex lg:col-span-7 min-h-screen flex-col justify-between bg-gradient-to-b from-white via-[#F4F9FF] to-[#E6F1FF] p-8 xl:p-12 overflow-hidden">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <span className="font-display font-bold text-xl tracking-tight text-[#0A2B5E]">
+              SAPA MAJA
+            </span>
+            <span className="text-[11px] font-bold bg-[#0A2B5E] text-white rounded-md px-2 py-0.5">
+              QR
+            </span>
+          </div>
+          <span className="text-xs font-semibold text-[#0A2B5E]/70">
+            TP 2026/2027
+          </span>
+        </div>
 
-        <div className="relative z-10 p-10 xl:p-14 text-white">
-          <div className="flex items-center gap-2.5 mb-2">
-            <span className="font-display font-bold text-3xl tracking-tight">SAPA MAJA</span>
-                <span className="text-[11px] font-semibold border border-white/60 rounded-md px-2 py-0.5 text-white/95">
-                  QR
-                </span>
-              </div>
-              <p className="text-sm text-white/85 leading-relaxed max-w-sm">
-                Sistem Absensi Pelajar Berbasis QR Code dan Notifikasi WhatsApp Orang Tua SMA Negeri 1 Majalaya Karawang.
-              </p>
-              <p className="mt-3 text-xs text-white/60">
-                NPSN 69915810 · Negeri / Akreditasi B · TP 2026/2027
-              </p>
+        <div className="flex-1 flex items-center justify-center py-6">
+          {!logoFailed ? (
+            <img
+              src={SAPA_MAJA_LOGO_URL}
+              alt="Logo SAPA MAJA — SMA Negeri 1 Majalaya Karawang"
+              referrerPolicy="no-referrer"
+              onError={() => setLogoFailed(true)}
+              className="w-full max-w-[680px] h-auto max-h-[64vh] object-contain drop-shadow-[0_18px_40px_rgba(10,43,94,0.16)] animate-float-soft"
+            />
+          ) : (
+            <div className="text-center">
+              <p className="font-display text-4xl font-bold text-[#0A2B5E]">SAPA MAJA</p>
+              <p className="text-sm text-slate-600 mt-1">SMAN 1 Majalaya Kab. Karawang</p>
             </div>
+          )}
+        </div>
+
+        <div className="space-y-3.5">
+          {/* Animated gradient accent divider */}
+          <div className="h-[3px] w-full rounded-full bg-gradient-to-r from-[#0A2B5E] via-[#10B981] to-[#F59E0B] animate-shimmer-bar opacity-90" />
+
+          <div className="space-y-1.5">
+            <p className="animate-text-reveal font-display text-base xl:text-[17px] font-semibold text-[#0F2942] leading-snug tracking-tight">
+              Sistem Absensi Pelajar Berbasis{' '}
+              <span className="font-extrabold bg-gradient-to-r from-[#1D4ED8] via-[#0EA5E9] to-[#4F46E5] animate-gradient-text">
+                QR Code
+              </span>{' '}
+              dan Notifikasi{' '}
+              <span className="font-extrabold bg-gradient-to-r from-[#059669] via-[#10B981] to-[#0D9488] animate-gradient-text">
+                WhatsApp Orang Tua
+              </span>
+            </p>
+            <p className="animate-text-reveal-delay-1 font-display text-lg xl:text-xl font-extrabold tracking-tight bg-gradient-to-r from-[#0A2B5E] via-[#1D4ED8] to-[#D97706] animate-gradient-text inline-block">
+              SMA Negeri 1 Majalaya Karawang
+            </p>
           </div>
 
+          <div className="animate-text-reveal-delay-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-semibold text-[#0A2B5E]/75">
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+              NPSN <span className="font-mono font-bold text-[#0A2B5E]">69915810</span>
+            </span>
+            <span className="text-[#0A2B5E]/30">•</span>
+            <span>Negeri</span>
+            <span className="text-[#0A2B5E]/30">•</span>
+            <span className="text-amber-700 font-bold">Akreditasi B</span>
+          </div>
+        </div>
+      </div>
+
       {/* Right Full-Height Dark Authentication Panel */}
-      <div className="lg:col-span-6 min-h-screen flex flex-col justify-center items-center px-6 py-12 sm:px-12 bg-[#080B0F] text-center text-white">
+      <div className="lg:col-span-5 min-h-screen flex flex-col justify-center items-center px-6 py-12 sm:px-10 bg-[#080B0F] text-center text-white">
         <div className="w-full max-w-sm flex flex-col items-center">
-              {/* Official SAPA MAJA Logo */}
-              {!logoFailed ? (
-                <div className="w-full max-w-[290px] bg-white rounded-2xl px-3.5 py-2.5 mb-7 shadow-[0_10px_30px_-10px_rgba(255,255,255,0.2)]">
-                  <img
-                    src={SAPA_MAJA_LOGO_URL}
-                    alt="Logo SAPA MAJA — SMA Negeri 1 Majalaya Karawang"
-                    referrerPolicy="no-referrer"
-                    onError={() => setLogoFailed(true)}
-                    className="w-full h-auto max-h-[126px] object-contain mx-auto"
-                  />
-                </div>
-              ) : (
-                <div className="mb-6">
-                  <p className="font-display text-2xl font-bold tracking-tight text-white">
-                    SAPA MAJA
-                  </p>
-                  <p className="text-xs text-slate-400 mt-0.5">
-                    SMAN 1 Majalaya Kab. Karawang
-                  </p>
-                </div>
-              )}
+          {/* Official SAPA MAJA Logo (shown on mobile/tablet where left panel is hidden) */}
+          {!logoFailed ? (
+            <div className="lg:hidden w-full max-w-[290px] bg-white rounded-2xl px-3.5 py-2.5 mb-7 shadow-[0_10px_30px_-10px_rgba(255,255,255,0.2)]">
+              <img
+                src={SAPA_MAJA_LOGO_URL}
+                alt="Logo SAPA MAJA — SMA Negeri 1 Majalaya Karawang"
+                referrerPolicy="no-referrer"
+                onError={() => setLogoFailed(true)}
+                className="w-full h-auto max-h-[126px] object-contain mx-auto"
+              />
+            </div>
+          ) : (
+            <div className="lg:hidden mb-6">
+              <p className="font-display text-2xl font-bold tracking-tight text-white">
+                SAPA MAJA
+              </p>
+              <p className="text-xs text-slate-400 mt-0.5">
+                SMAN 1 Majalaya Kab. Karawang
+              </p>
+            </div>
+          )}
 
               {unauthorizedEmail ? (
                 <div className="w-full text-left rounded-2xl border border-red-500/35 bg-red-950/45 p-5">
