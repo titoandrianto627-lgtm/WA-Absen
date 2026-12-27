@@ -822,16 +822,18 @@ function SapaMajaShell() {
             />
           )}
 
-          {activeMenu === 'scanner' && (
-            <ScannerView
-              settings={displaySettings}
-              students={students}
-              studentContacts={studentContacts}
-              todayAttendance={todayAttendance}
-              holidays={holidays}
-              userRole={userRole}
-            />
-          )}
+          {activeMenu !== 'dashboard' && (
+            <div className="sapa-subpage">
+              {activeMenu === 'scanner' && (
+                <ScannerView
+                  settings={displaySettings}
+                  students={students}
+                  studentContacts={studentContacts}
+                  todayAttendance={todayAttendance}
+                  holidays={holidays}
+                  userRole={userRole}
+                />
+              )}
 
           {activeMenu === 'students' && userRole === 'admin' && (
             <StudentsView
@@ -909,6 +911,8 @@ function SapaMajaShell() {
               onUploadAdminPhoto={handleUploadAdminPhoto}
               onResetAdminPhoto={handleResetAdminPhoto}
             />
+          )}
+            </div>
           )}
           </main>
         </div>

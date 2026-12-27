@@ -26,6 +26,7 @@
 
   html.dark,
   html.dark body {
+    color-scheme: dark;
     background-color: #0D1014;
     color: #F1F5F9;
   }
@@ -50,6 +51,226 @@
     transparent 6px,
     transparent 12px
   );
+}
+
+/* Complete dark-mode theme support for secondary views (screen only so printing stays white) */
+@media screen {
+  html.dark .sapa-subpage {
+    color: #F1F5F9;
+  }
+
+  html.dark .sapa-subpage .bg-white:not(img):not(canvas) {
+    background-color: #151A21;
+  }
+
+  html.dark .sapa-subpage .bg-slate-50 {
+    background-color: #1B222C;
+  }
+
+  html.dark .sapa-subpage .bg-slate-100 {
+    background-color: #222B37;
+  }
+
+  html.dark .sapa-subpage .bg-slate-200,
+  html.dark .sapa-subpage .bg-slate-200\/80 {
+    background-color: #2A3544;
+  }
+
+  html.dark .sapa-subpage .hover\:bg-slate-50:hover,
+  html.dark .sapa-subpage .hover\:bg-slate-50\/70:hover,
+  html.dark .sapa-subpage .hover\:bg-slate-50\/80:hover,
+  html.dark .sapa-subpage .hover\:bg-slate-100:hover,
+  html.dark .sapa-subpage .hover\:bg-slate-200:hover {
+    background-color: #232D3B;
+  }
+
+  html.dark .sapa-subpage .bg-emerald-50,
+  html.dark .sapa-subpage .bg-emerald-50\/70 {
+    background-color: rgba(16, 185, 129, 0.16);
+  }
+
+  html.dark .sapa-subpage .bg-emerald-100 {
+    background-color: rgba(16, 185, 129, 0.24);
+  }
+
+  html.dark .sapa-subpage .hover\:bg-emerald-50:hover {
+    background-color: rgba(16, 185, 129, 0.22);
+  }
+
+  html.dark .sapa-subpage .bg-amber-50,
+  html.dark .sapa-subpage .bg-amber-50\/70 {
+    background-color: rgba(245, 158, 11, 0.16);
+  }
+
+  html.dark .sapa-subpage .bg-amber-100 {
+    background-color: rgba(245, 158, 11, 0.24);
+  }
+
+  html.dark .sapa-subpage .hover\:bg-amber-50:hover {
+    background-color: rgba(245, 158, 11, 0.22);
+  }
+
+  html.dark .sapa-subpage .bg-red-50,
+  html.dark .sapa-subpage .bg-red-50\/40,
+  html.dark .sapa-subpage .bg-red-50\/70,
+  html.dark .sapa-subpage .bg-rose-50 {
+    background-color: rgba(244, 63, 94, 0.16);
+  }
+
+  html.dark .sapa-subpage .bg-red-100,
+  html.dark .sapa-subpage .bg-red-100\/90,
+  html.dark .sapa-subpage .bg-rose-100 {
+    background-color: rgba(244, 63, 94, 0.26);
+  }
+
+  html.dark .sapa-subpage .hover\:bg-red-50:hover {
+    background-color: rgba(244, 63, 94, 0.22);
+  }
+
+  html.dark .sapa-subpage .bg-sky-50,
+  html.dark .sapa-subpage .bg-sky-50\/70,
+  html.dark .sapa-subpage .bg-blue-50,
+  html.dark .sapa-subpage .bg-blue-50\/70 {
+    background-color: rgba(56, 189, 248, 0.16);
+  }
+
+  html.dark .sapa-subpage .bg-sky-100,
+  html.dark .sapa-subpage .bg-blue-100 {
+    background-color: rgba(56, 189, 248, 0.24);
+  }
+
+  html.dark .sapa-subpage .hover\:bg-sky-50:hover,
+  html.dark .sapa-subpage .hover\:bg-blue-50:hover {
+    background-color: rgba(56, 189, 248, 0.22);
+  }
+
+  html.dark .sapa-subpage .bg-indigo-50 {
+    background-color: rgba(99, 102, 241, 0.16);
+  }
+
+  html.dark .sapa-subpage .bg-violet-50 {
+    background-color: rgba(139, 92, 246, 0.16);
+  }
+
+  html.dark .sapa-subpage .border-slate-100,
+  html.dark .sapa-subpage .border-slate-200,
+  html.dark .sapa-subpage .border-slate-300 {
+    border-color: rgba(148, 163, 184, 0.24);
+  }
+
+  html.dark .sapa-subpage .divide-slate-100 > :not(:first-child),
+  html.dark .sapa-subpage .divide-slate-200 > :not(:first-child) {
+    border-color: rgba(148, 163, 184, 0.16);
+  }
+
+  html.dark .sapa-subpage .border-emerald-200,
+  html.dark .sapa-subpage .border-emerald-200\/80,
+  html.dark .sapa-subpage .border-emerald-300 {
+    border-color: rgba(52, 211, 153, 0.32);
+  }
+
+  html.dark .sapa-subpage .border-amber-200,
+  html.dark .sapa-subpage .border-amber-200\/80,
+  html.dark .sapa-subpage .border-amber-300 {
+    border-color: rgba(251, 191, 36, 0.32);
+  }
+
+  html.dark .sapa-subpage .border-red-200,
+  html.dark .sapa-subpage .border-red-200\/80,
+  html.dark .sapa-subpage .border-red-300,
+  html.dark .sapa-subpage .border-rose-200 {
+    border-color: rgba(251, 113, 133, 0.34);
+  }
+
+  html.dark .sapa-subpage .border-sky-200,
+  html.dark .sapa-subpage .border-sky-200\/80,
+  html.dark .sapa-subpage .border-blue-200 {
+    border-color: rgba(56, 189, 248, 0.32);
+  }
+
+  html.dark .sapa-subpage .text-slate-900,
+  html.dark .sapa-subpage .text-slate-800 {
+    color: #F8FAFC;
+  }
+
+  html.dark .sapa-subpage .text-slate-700 {
+    color: #E2E8F0;
+  }
+
+  html.dark .sapa-subpage .text-slate-600 {
+    color: #CBD5E1;
+  }
+
+  html.dark .sapa-subpage .text-slate-500,
+  html.dark .sapa-subpage .text-slate-400 {
+    color: #94A3B8;
+  }
+
+  html.dark .sapa-subpage .text-\[\#0F2942\] {
+    color: #93C5FD;
+  }
+
+  html.dark .sapa-subpage .text-emerald-900,
+  html.dark .sapa-subpage .text-emerald-800,
+  html.dark .sapa-subpage .text-emerald-700 {
+    color: #6EE7B7;
+  }
+
+  html.dark .sapa-subpage .text-amber-900,
+  html.dark .sapa-subpage .text-amber-800,
+  html.dark .sapa-subpage .text-amber-700 {
+    color: #FCD34D;
+  }
+
+  html.dark .sapa-subpage .text-red-900,
+  html.dark .sapa-subpage .text-red-800,
+  html.dark .sapa-subpage .text-red-700,
+  html.dark .sapa-subpage .text-red-600,
+  html.dark .sapa-subpage .text-rose-900,
+  html.dark .sapa-subpage .text-rose-700 {
+    color: #FDA4AF;
+  }
+
+  html.dark .sapa-subpage .text-sky-900,
+  html.dark .sapa-subpage .text-sky-800,
+  html.dark .sapa-subpage .text-sky-700,
+  html.dark .sapa-subpage .text-blue-900,
+  html.dark .sapa-subpage .text-blue-800,
+  html.dark .sapa-subpage .text-blue-700 {
+    color: #7DD3FC;
+  }
+
+  html.dark .sapa-subpage .text-indigo-900,
+  html.dark .sapa-subpage .text-indigo-800,
+  html.dark .sapa-subpage .text-indigo-700 {
+    color: #A5B4FC;
+  }
+
+  html.dark .sapa-subpage input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+  html.dark .sapa-subpage select,
+  html.dark .sapa-subpage textarea {
+    background-color: #0F141B;
+    color: #F1F5F9;
+    border-color: rgba(148, 163, 184, 0.32);
+  }
+
+  html.dark .sapa-subpage input::placeholder,
+  html.dark .sapa-subpage textarea::placeholder {
+    color: #64748B;
+  }
+
+  html.dark .sapa-subpage option {
+    background-color: #151A21;
+    color: #F1F5F9;
+  }
+
+  html.dark ::-webkit-scrollbar-thumb {
+    background: #334155;
+  }
+
+  html.dark ::-webkit-scrollbar-thumb:hover {
+    background: #475569;
+  }
 }
 
 /* Clean custom scrollbars for spreadsheet tables */
@@ -78,5 +299,6 @@
   }
   body {
     background: #FFFFFF !important;
+    color: #0F172A !important;
   }
 }
