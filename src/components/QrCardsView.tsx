@@ -20,8 +20,9 @@ interface QrCardsViewProps {
   students: Student[];
 }
 
-const CARD_WIDTH_PX = 638; // 53.98 mm @ 300 DPI
-const CARD_HEIGHT_PX = 1011; // 85.60 mm @ 300 DPI
+// Standard Indonesian e-KTP (ISO/IEC 7810 ID-1) Landscape @ 300 DPI
+const CARD_WIDTH_PX = 1011; // 85.60 mm = 8.56 cm
+const CARD_HEIGHT_PX = 638; // 53.98 mm = 5.398 cm
 const INITIAL_RENDER_LIMIT = 60;
 
 function loadImage(src: string): Promise<HTMLImageElement | null> {
@@ -82,9 +83,8 @@ function drawQrBadgeCircle(ctx: CanvasRenderingContext2D, cx: number, cy: number
   ctx.fillStyle = grad;
   ctx.fill();
 
-  // Crisp minimalist mini QR finder icon
   ctx.strokeStyle = '#FFFFFF';
-  ctx.lineWidth = 2.6;
+  ctx.lineWidth = 2.4;
   const s = r * 0.44;
   ctx.strokeRect(cx - s, cy - s, s * 0.85, s * 0.85);
   ctx.strokeRect(cx + s * 0.15, cy - s, s * 0.85, s * 0.85);
@@ -100,18 +100,16 @@ function drawWhatsAppBadgeCircle(ctx: CanvasRenderingContext2D, cx: number, cy: 
   ctx.fillStyle = '#16A34A';
   ctx.fill();
 
-  // Minimal white speech bubble outline
   ctx.strokeStyle = '#FFFFFF';
-  ctx.lineWidth = 3;
+  ctx.lineWidth = 2.6;
   ctx.beginPath();
   ctx.arc(cx, cy - 1, r * 0.5, 0.25 * Math.PI, 2.05 * Math.PI);
   ctx.lineTo(cx - r * 0.45, cy + r * 0.48);
   ctx.closePath();
   ctx.stroke();
 
-  // Minimal inner handset dot/check mark
   ctx.strokeStyle = '#FFFFFF';
-  ctx.lineWidth = 3;
+  ctx.lineWidth = 2.6;
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
   ctx.beginPath();
@@ -135,38 +133,29 @@ async function renderCardPngDataUrl(student: Student, settings: SchoolSettings):
   const W = CARD_WIDTH_PX;
   const H = CARD_HEIGHT_PX;
 
-  // Clip rounded matte card silhouette
+  // Clip rounded matte card silhouette (standard e-KTP corner radius ~3.18mm -> ~38px @ 300 DPI)
   ctx.save();
-  drawRoundedRect(ctx, 0, 0, W, H, 42);
+  drawRoundedRect(ctx, 0, 0, W, H, 38);
   ctx.clip();
 
-  // Clean soft warm-white card background
+  // Warm matte off-white card background
   ctx.fillStyle = '#FCFBF9';
   ctx.fillRect(0, 0, W, H);
 
-  // Subtle matte paper grain speckles
+  // Subtle paper grain texture
   ctx.fillStyle = 'rgba(15, 23, 42, 0.018)';
-  for (let i = 0; i < 650; i++) {
+  for (let i = 0; i < 720; i++) {
     const gx = (i * 197 + 31) % W;
     const gy = (i * 353 + 73) % H;
     ctx.fillRect(gx, gy, 2, 2);
   }
 
-  // Top Header: Wide uppercase sans "SAPA MAJA"
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'top';
-  ctx.fillStyle = '#111111';
-  ctx.font = '700 66px "Montserrat", "Plus Jakarta Sans", sans-serif';
-  ctx.fillText('SAPA MAJA', W / 2, 66);
-
-  // Elegant thin cursive script line right underneath
-  ctx.fillStyle = '#18181B';
-  ctx.font = '400 78px "Sacramento", cursive';
-  ctx.fillText('Absensi Siswa!', W / 2, 148);
-
-  // Large crisp edge-to-edge black QR Code (no heavy box border)
+  // Left Column: Large pure-black edge-to-edge QR code
   const qrPayload = student.qrPayload || `SAPAMAJA:${student.nis}`;
-  const qrSize = 420;
+  const qrSize = 408;
+  const qrX = 56;
+  const qrY = (H - qrSize) / 2;
+
   const qrCanvas = document.createElement('canvas');
   await QRCode.toCanvas(qrCanvas, qrPayload, {
     width: qrSize,
@@ -174,57 +163,87 @@ async function renderCardPngDataUrl(student: Student, settings: SchoolSettings):
     errorCorrectionLevel: 'M',
     color: { dark: '#111111', light: '#FCFBF9' },
   });
-  ctx.drawImage(qrCanvas, (W - qrSize) / 2, 268, qrSize, qrSize);
+  ctx.drawImage(qrCanvas, qrX, qrY, qrSize, qrSize);
 
-  // Typewriter student name line directly beneath QR
+  // Subtle vertical hairline divider between QR and details
+  const divX = 504;
+  ctx.strokeStyle = 'rgba(15, 23, 42, 0.1)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(divX, 74);
+  ctx.lineTo(divX, H - 74);
+  ctx.stroke();
+
+  // Right Column Center X
+  const rightX = 528;
+  const rightW = W - rightX - 44;
+  const centerX = rightX + rightW / 2;
+
+  // Heading: Wide uppercase sans "SAPA MAJA"
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'top';
+  ctx.fillStyle = '#111111';
+  ctx.font = '700 54px "Montserrat", "Plus Jakarta Sans", sans-serif';
+  ctx.fillText('SAPA MAJA', centerX, 72);
+
+  // Elegant thin cursive script line
+  ctx.fillStyle = '#18181B';
+  ctx.font = '400 72px "Sacramento", cursive';
+  ctx.fillText('Absensi Siswa!', centerX, 138);
+
+  // Student Name in crisp typewriter monospace
   ctx.fillStyle = '#18181B';
   ctx.font = '700 28px "Courier Prime", "JetBrains Mono", monospace';
-  const displayName = fitSingleLineText(ctx, student.name, W - 76);
-  ctx.fillText(displayName, W / 2, 720);
+  ctx.fillText(fitSingleLineText(ctx, student.name, rightW - 12), centerX, 250);
 
-  // Two clean circular icon badges side-by-side (matching reference layout)
-  const badgeY = 795;
-  const badgeR = 29;
+  // Circular badges row (School Logo/QR + WhatsApp)
+  const badgeY = 326;
+  const badgeR = 26;
   const schoolLogo = await loadImage(settings.schoolLogoUrl || '');
   if (schoolLogo) {
     ctx.save();
     ctx.beginPath();
-    ctx.arc(W / 2 - 36, badgeY, badgeR, 0, Math.PI * 2);
+    ctx.arc(centerX - 34, badgeY, badgeR, 0, Math.PI * 2);
     ctx.closePath();
     ctx.clip();
-    ctx.drawImage(schoolLogo, W / 2 - 36 - badgeR, badgeY - badgeR, badgeR * 2, badgeR * 2);
+    ctx.drawImage(schoolLogo, centerX - 34 - badgeR, badgeY - badgeR, badgeR * 2, badgeR * 2);
     ctx.restore();
     ctx.beginPath();
-    ctx.arc(W / 2 - 36, badgeY, badgeR, 0, Math.PI * 2);
+    ctx.arc(centerX - 34, badgeY, badgeR, 0, Math.PI * 2);
     ctx.strokeStyle = '#E2E8F0';
     ctx.lineWidth = 2;
     ctx.stroke();
   } else {
-    drawQrBadgeCircle(ctx, W / 2 - 36, badgeY, badgeR);
+    drawQrBadgeCircle(ctx, centerX - 34, badgeY, badgeR);
   }
-  drawWhatsAppBadgeCircle(ctx, W / 2 + 36, badgeY, badgeR);
+  drawWhatsAppBadgeCircle(ctx, centerX + 34, badgeY, badgeR);
 
-  // Bottom minimalist typewriter info stack
+  // Bottom minimalist typewriter stack
   ctx.fillStyle = '#27272A';
   ctx.font = '400 23px "Courier Prime", "JetBrains Mono", monospace';
-  const bottomLines = [
+  const infoLines = [
     `NIS : ${student.nis}`,
     `KELAS ${student.className.toUpperCase()}`,
     'SMAN 1 Majalaya Karawang',
     `NPSN ${settings.npsn || '69915810'} · TP ${settings.academicYear || '2026/2027'}`,
   ];
-  let y = 852;
-  for (const line of bottomLines) {
-    ctx.fillText(fitSingleLineText(ctx, line, W - 64), W / 2, y);
-    y += 32;
+  let y = 382;
+  for (const line of infoLines) {
+    ctx.fillText(fitSingleLineText(ctx, line, rightW - 8), centerX, y);
+    y += 35;
   }
+
+  // Tiny QR payload hint at bottom-left centered under QR
+  ctx.fillStyle = '#71717A';
+  ctx.font = '400 18px "Courier Prime", "JetBrains Mono", monospace';
+  ctx.fillText(fitSingleLineText(ctx, qrPayload, qrSize + 20), qrX + qrSize / 2, qrY + qrSize + 24);
 
   ctx.restore();
 
-  // Soft outer border hairline
+  // Outer card hairline border
   ctx.strokeStyle = '#E4E4E7';
   ctx.lineWidth = 2.5;
-  drawRoundedRect(ctx, 1.25, 1.25, W - 2.5, H - 2.5, 42);
+  drawRoundedRect(ctx, 1.25, 1.25, W - 2.5, H - 2.5, 38);
   ctx.stroke();
 
   return canvas.toDataURL('image/png');
@@ -312,13 +331,13 @@ function SingleQrCard({
           <span className="truncate">{student.className}</span>
         </button>
         <span className="font-mono text-[11px] text-slate-400 shrink-0 tabular-nums">
-          5,4×8,6 cm
+          8,56×5,398 cm
         </span>
       </div>
 
-      {/* Minimalist Boutique Portrait QR Card Surface (ALWAYS crisp warm-white even in dark mode!) */}
+      {/* Standard Indonesian e-KTP Landscape QR Card Surface (85.6 × 53.98 mm, ALWAYS warm-white) */}
       <div
-        className={`qr-print-card qr-card-surface relative w-full aspect-[53.98/85.6] rounded-[20px] border overflow-hidden flex flex-col items-center justify-between px-4 py-4 text-center ${
+        className={`qr-print-card qr-card-surface relative w-full aspect-[85.6/53.98] rounded-[14px] border overflow-hidden grid grid-cols-[44%_1fr] items-center px-3.5 py-3 gap-3 ${
           selected ? 'border-emerald-400 border-dashed' : 'border-zinc-200'
         }`}
         style={{
@@ -326,40 +345,53 @@ function SingleQrCard({
           color: '#111111',
           backgroundImage:
             'radial-gradient(rgba(15,23,42,0.025) 1px, transparent 1px)',
-          backgroundSize: '9px 9px',
+          backgroundSize: '8px 8px',
         }}
       >
-        {/* Top Heading: Bold Sans + Airy Cursive Script */}
-        <div className="w-full pt-1 leading-none">
+        {/* Left: Large pure-black QR code + compact payload */}
+        <div
+          className="flex flex-col items-center justify-center h-full pr-3"
+          style={{ borderRight: '1px solid rgba(15, 23, 42, 0.1)' }}
+        >
+          <div className="w-full max-w-[140px] aspect-square flex items-center justify-center">
+            <QrCardImage payload={qrPayload} />
+          </div>
           <p
-            className="font-bold uppercase tracking-[0.14em] text-[22px] sm:text-[24px] leading-none"
+            className="mt-1.5 text-[7.5px] leading-none truncate max-w-full"
             style={{
-              fontFamily: '"Montserrat", "Plus Jakarta Sans", sans-serif',
-              color: '#111111',
+              fontFamily: '"Courier Prime", "JetBrains Mono", monospace',
+              color: '#71717A',
             }}
           >
-            SAPA MAJA
-          </p>
-          <p
-            className="leading-none mt-0.5 text-[32px] sm:text-[35px]"
-            style={{
-              fontFamily: '"Sacramento", cursive',
-              color: '#18181B',
-            }}
-          >
-            Absensi Siswa!
+            {qrPayload}
           </p>
         </div>
 
-        {/* Large Centered Pure Black QR Code (no inner box border) */}
-        <div className="w-[74%] aspect-square flex items-center justify-center my-1">
-          <QrCardImage payload={qrPayload} />
-        </div>
+        {/* Right: Minimalist boutique typographic stack */}
+        <div className="flex flex-col items-center justify-center text-center min-w-0 gap-1">
+          <div className="leading-none w-full">
+            <p
+              className="font-bold uppercase tracking-[0.12em] text-[15px] sm:text-[17px] leading-none truncate"
+              style={{
+                fontFamily: '"Montserrat", "Plus Jakarta Sans", sans-serif',
+                color: '#111111',
+              }}
+            >
+              SAPA MAJA
+            </p>
+            <p
+              className="leading-none mt-0.5 text-[23px] sm:text-[26px] truncate"
+              style={{
+                fontFamily: '"Sacramento", cursive',
+                color: '#18181B',
+              }}
+            >
+              Absensi Siswa!
+            </p>
+          </div>
 
-        {/* Student Name + Circular Badges + Bottom Typewriter Stack */}
-        <div className="w-full flex flex-col items-center gap-1.5 pb-0.5">
           <p
-            className="text-[12px] font-bold leading-tight truncate max-w-full px-1"
+            className="text-[9.5px] sm:text-[10.5px] font-bold leading-tight truncate max-w-full px-0.5 mt-0.5"
             style={{
               fontFamily: '"Courier Prime", "JetBrains Mono", monospace',
               color: '#18181B',
@@ -369,20 +401,20 @@ function SingleQrCard({
             {student.name}
           </p>
 
-          {/* Two circular badges matching the minimalist reference style */}
-          <div className="flex items-center justify-center gap-2 py-0.5">
+          {/* Two circular badges */}
+          <div className="flex items-center justify-center gap-1.5 py-0.5">
             {settings.schoolLogoUrl ? (
               <img
                 src={settings.schoolLogoUrl}
                 alt="Logo sekolah"
-                className="w-6 h-6 rounded-full object-cover border border-zinc-200 bg-white"
+                className="w-5 h-5 rounded-full object-cover border border-zinc-200 bg-white"
               />
             ) : (
               <span
-                className="w-6 h-6 rounded-full inline-flex items-center justify-center text-white"
+                className="w-5 h-5 rounded-full inline-flex items-center justify-center text-white"
                 style={{ background: 'linear-gradient(135deg, #0F2942 0%, #2563EB 100%)' }}
               >
-                <svg viewBox="0 0 24 24" className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="2.2">
+                <svg viewBox="0 0 24 24" className="w-3 h-3" fill="none" stroke="currentColor" strokeWidth="2.2">
                   <rect x="3" y="3" width="7" height="7" rx="1" />
                   <rect x="14" y="3" width="7" height="7" rx="1" />
                   <rect x="3" y="14" width="7" height="7" rx="1" />
@@ -391,28 +423,27 @@ function SingleQrCard({
               </span>
             )}
             <span
-              className="w-6 h-6 rounded-full inline-flex items-center justify-center text-white"
+              className="w-5 h-5 rounded-full inline-flex items-center justify-center text-white"
               style={{ backgroundColor: '#16A34A' }}
             >
-              <svg viewBox="0 0 24 24" className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+              <svg viewBox="0 0 24 24" className="w-3 h-3" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
                 <path d="M9.5 12.2l1.7 1.7 3.5-3.6" />
               </svg>
             </span>
           </div>
 
-          {/* Stacked Typewriter Metadata */}
           <div
-            className="text-[9.5px] leading-[1.38] tracking-[0.02em]"
+            className="text-[7.5px] sm:text-[8.5px] leading-[1.35] tracking-[0.015em] w-full"
             style={{
               fontFamily: '"Courier Prime", "JetBrains Mono", monospace',
               color: '#27272A',
             }}
           >
-            <p className="tabular-nums">NIS : {student.nis}</p>
-            <p className="uppercase">KELAS {student.className}</p>
-            <p>SMAN 1 Majalaya Karawang</p>
-            <p className="tabular-nums">
+            <p className="tabular-nums truncate">NIS : {student.nis}</p>
+            <p className="uppercase truncate">KELAS {student.className}</p>
+            <p className="truncate">SMAN 1 Majalaya Karawang</p>
+            <p className="tabular-nums truncate">
               NPSN {settings.npsn || '69915810'} · TP {settings.academicYear || '2026/2027'}
             </p>
           </div>
@@ -432,7 +463,7 @@ function SingleQrCard({
           ) : (
             <Download className="w-3.5 h-3.5" />
           )}
-          PNG 300 DPI
+          PNG 300 DPI (1011×638)
         </button>
       </div>
     </div>
@@ -699,11 +730,11 @@ export function QrCardsView({ settings, students }: QrCardsViewProps) {
         <div className="flex items-start gap-2.5 px-4 py-3 bg-amber-50 border border-amber-200 rounded-xl text-amber-900 text-xs leading-relaxed">
           <Info className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
           <p>
-            <strong>Tips Cetak Presisi KTP:</strong> Pada dialog cetak browser, atur{' '}
+            <strong>Tips Cetak Presisi e-KTP:</strong> Pada dialog cetak browser, atur{' '}
             <strong>Paper Size = A4</strong>, <strong>Scale = 100% (Actual Size)</strong>, dan centang{' '}
             <strong>Background graphics</strong> agar ukuran fisik tepat{' '}
-            <strong className="font-mono">53,98 × 85,6 mm</strong> (unduhan PNG otomatis beresolusi{' '}
-            <strong>300 DPI: 638 × 1011 px</strong>).
+            <strong className="font-mono">8,56 × 5,398 cm (85,6 × 53,98 mm)</strong> — unduhan PNG
+            otomatis beresolusi <strong>300 DPI: 1011 × 638 px</strong>.
           </p>
         </div>
       </div>
@@ -715,7 +746,7 @@ export function QrCardsView({ settings, students }: QrCardsViewProps) {
           dari <strong className="text-slate-900 tabular-nums">{filteredStudents.length}</strong> kartu siswa
           {selectedNis.size > 0 ? ` · ${selectedNis.size} dipilih` : ''}
         </p>
-        <p className="font-mono text-slate-500 tabular-nums">Rasio 53,98 : 85,6 mm</p>
+        <p className="font-mono text-slate-500 tabular-nums">Standar e-KTP · 8,56 × 5,398 cm</p>
       </div>
 
       {/* Cards Grid */}
@@ -730,7 +761,7 @@ export function QrCardsView({ settings, students }: QrCardsViewProps) {
         </div>
       ) : (
         <>
-          <div className="qr-print-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+          <div className="qr-print-grid grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
             {cardsToDisplay.map((student) => (
               <SingleQrCard
                 key={student.nis}

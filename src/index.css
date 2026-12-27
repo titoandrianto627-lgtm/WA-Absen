@@ -427,7 +427,7 @@
   }
 }
 
-/* Print layout for Student QR Cards (exact CR80 / KTP portrait: 53.98 x 85.6 mm) */
+/* Print layout for Student QR Cards (exact Indonesian e-KTP landscape: 85.6 x 53.98 mm = 8.56 x 5.398 cm) */
 @media print {
   @page {
     size: A4 portrait;
@@ -444,8 +444,8 @@
   }
   .qr-print-grid {
     display: grid !important;
-    grid-template-columns: repeat(3, 53.98mm) !important;
-    gap: 5mm !important;
+    grid-template-columns: repeat(2, 85.6mm) !important;
+    gap: 6mm !important;
     justify-content: center !important;
     padding: 0 !important;
     margin: 0 auto !important;
@@ -460,8 +460,8 @@
     page-break-inside: avoid !important;
   }
   .qr-print-card {
-    width: 53.98mm !important;
-    height: 85.6mm !important;
+    width: 85.6mm !important;
+    height: 53.98mm !important;
     max-width: none !important;
     aspect-ratio: auto !important;
     border: 0.35mm dashed #94A3B8 !important;
