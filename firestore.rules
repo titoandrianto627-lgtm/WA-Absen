@@ -1,0 +1,423 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---------- Core Identity & Validation Primitives ----------
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidDateKey(val) {
+      return val is string && val.size() == 10 && val.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    function isValidTimeHHMM(val) {
+      return val is string && val.size() == 5 && val.matches('^([01][0-9]|2[0-3]):[0-5][0-9]$');
+    }
+
+    function isValidTimeHHMMSS(val) {
+      return val is string && val.size() == 8 && val.matches('^([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]$');
+    }
+
+    function isValidOptionalUrl(val) {
+      return val is string && val.size() <= 500 && (val == '' || val.matches('^https://.+'));
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null
+        && request.auth.token.email is string
+        && request.auth.token.email_verified == true;
+    }
+
+    function userEmailLower() {
+      return request.auth.token.email.lower();
+    }
+
+    function userEmailKey() {
+      return userEmailLower().replace('[^a-z0-9]', '_');
+    }
+
+    function isBootstrappedAdmin() {
+      return isSignedIn() && userEmailLower() == 'titoandrianto627@gmail.com';
+    }
+
+    function authUserPath() {
+      return /databases/$(database)/documents/authorizedUsers/$(userEmailKey());
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        isSignedIn() &&
+        exists(authUserPath()) &&
+        get(authUserPath()).data.active == true &&
+        get(authUserPath()).data.role == 'admin'
+      );
+    }
+
+    function isAuthorizedUser() {
+      return isBootstrappedAdmin() || (
+        isSignedIn() &&
+        exists(authUserPath()) &&
+        get(authUserPath()).data.active == true &&
+        (get(authUserPath()).data.role == 'admin' || get(authUserPath()).data.role == 'piket')
+      );
+    }
+
+    // ---------- Entity Validation Blueprints ----------
+    function isValidAuthorizedUser(data) {
+      return data.keys().hasAll(['email', 'displayName', 'role', 'active', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['email', 'displayName', 'role', 'active', 'photoUrl', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.email is string && data.email.size() >= 5 && data.email.size() <= 160 && data.email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$')
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && data.role in ['admin', 'piket']
+        && data.active is bool
+        && (!('photoUrl' in data) || isValidOptionalUrl(data.photoUrl))
+        && data.createdBy is string && data.createdBy.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSchoolSettings(data) {
+      return data.keys().hasAll([
+          'schoolName', 'npsn', 'statusAccreditation', 'principalName',
+          'academicYear', 'activeSemester', 'entryDeadline', 'absentCutoff',
+          'waMode', 'waAutoOnScan', 'waAutoOnAbsent', 'updatedBy', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'schoolName', 'npsn', 'statusAccreditation', 'principalName',
+          'academicYear', 'activeSemester', 'address', 'entryDeadline',
+          'absentCutoff', 'schoolLogoUrl', 'adminDisplayName', 'adminPhotoUrl',
+          'waMode', 'waAutoOnScan', 'waAutoOnAbsent', 'waTemplatePresent',
+          'waTemplateLate', 'waTemplateAbsent', 'updatedBy', 'updatedAt'
+        ])
+        && data.schoolName is string && data.schoolName.size() >= 2 && data.schoolName.size() <= 160
+        && data.npsn is string && data.npsn.size() >= 6 && data.npsn.size() <= 12 && data.npsn.matches('^[0-9]{6,12}$')
+        && data.statusAccreditation is string && data.statusAccreditation.size() <= 80
+        && data.principalName is string && data.principalName.size() <= 120
+        && data.academicYear is string && data.academicYear.size() <= 12 && data.academicYear.matches('^[0-9]{4}/[0-9]{4}$')
+        && data.activeSemester in ['Ganjil', 'Genap']
+        && (!('address' in data) || (data.address is string && data.address.size() <= 260))
+        && isValidTimeHHMM(data.entryDeadline)
+        && isValidTimeHHMM(data.absentCutoff)
+        && (!('schoolLogoUrl' in data) || isValidOptionalUrl(data.schoolLogoUrl))
+        && (!('adminDisplayName' in data) || (data.adminDisplayName is string && data.adminDisplayName.size() <= 120))
+        && (!('adminPhotoUrl' in data) || isValidOptionalUrl(data.adminPhotoUrl))
+        && data.waMode in ['nonaktif', 'simulasi', 'aktif_server']
+        && data.waAutoOnScan is bool
+        && data.waAutoOnAbsent is bool
+        && (!('waTemplatePresent' in data) || (data.waTemplatePresent is string && data.waTemplatePresent.size() <= 1000))
+        && (!('waTemplateLate' in data) || (data.waTemplateLate is string && data.waTemplateLate.size() <= 1000))
+        && (!('waTemplateAbsent' in data) || (data.waTemplateAbsent is string && data.waTemplateAbsent.size() <= 1000))
+        && data.updatedBy is string && data.updatedBy.size() <= 128
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSchoolBranding(data) {
+      return data.keys().hasAll(['logoDataUrl', 'updatedBy', 'updatedAt'])
+        && data.keys().hasOnly(['logoDataUrl', 'updatedBy', 'updatedAt'])
+        && data.logoDataUrl is string
+        && data.logoDataUrl.size() <= 120000
+        && (data.logoDataUrl == '' || data.logoDataUrl.matches('^data:image/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$'))
+        && data.updatedBy is string && data.updatedBy.size() <= 128
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidHoliday(data) {
+      return data.keys().hasAll(['label', 'startDate', 'endDate', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['label', 'startDate', 'endDate', 'description', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.label is string && data.label.size() >= 2 && data.label.size() <= 120
+        && isValidDateKey(data.startDate)
+        && isValidDateKey(data.endDate)
+        && data.endDate >= data.startDate
+        && (!('description' in data) || (data.description is string && data.description.size() <= 260))
+        && data.createdBy is string && data.createdBy.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStudent(data, expectedNis) {
+      return data.keys().hasAll(['nis', 'name', 'className', 'qrPayload', 'active', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['nis', 'name', 'className', 'qrPayload', 'active', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.nis is string && data.nis.size() >= 2 && data.nis.size() <= 32 && data.nis == expectedNis && data.nis.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 120
+        && data.className is string && data.className.size() >= 1 && data.className.size() <= 40
+        && data.qrPayload is string && data.qrPayload.size() >= 4 && data.qrPayload.size() <= 64
+        && data.active is bool
+        && data.createdBy is string && data.createdBy.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStudentContact(data, expectedNis) {
+      return data.keys().hasAll(['nis', 'parentPhone', 'updatedBy', 'updatedAt'])
+        && data.keys().hasOnly(['nis', 'parentName', 'parentPhone', 'updatedBy', 'updatedAt'])
+        && data.nis is string && data.nis == expectedNis && data.nis.size() >= 2 && data.nis.size() <= 32 && data.nis.matches('^[a-zA-Z0-9_\\-]+$')
+        && (!('parentName' in data) || (data.parentName is string && data.parentName.size() <= 120))
+        && data.parentPhone is string && data.parentPhone.size() <= 24 && data.parentPhone.matches('^[0-9+\\-\\s]{0,24}$')
+        && data.updatedBy is string && data.updatedBy.size() <= 128
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAttendance(data, recordId) {
+      return data.keys().hasAll([
+          'dateKey', 'nis', 'studentName', 'className', 'timeText',
+          'status', 'lateMinutes', 'method', 'semester',
+          'recordedByUid', 'recordedByEmail', 'scannedAt'
+        ])
+        && data.keys().hasOnly([
+          'dateKey', 'nis', 'studentName', 'className', 'timeText',
+          'status', 'lateMinutes', 'method', 'semester', 'note',
+          'recordedByUid', 'recordedByEmail', 'scannedAt'
+        ])
+        && isValidDateKey(data.dateKey)
+        && data.nis is string && data.nis.size() >= 2 && data.nis.size() <= 32 && data.nis.matches('^[a-zA-Z0-9_\\-]+$')
+        && recordId == data.dateKey + '_' + data.nis
+        && data.studentName is string && data.studentName.size() >= 2 && data.studentName.size() <= 120
+        && data.className is string && data.className.size() >= 1 && data.className.size() <= 40
+        && isValidTimeHHMMSS(data.timeText)
+        && data.status in ['tepat_waktu', 'terlambat']
+        && data.lateMinutes is number && data.lateMinutes >= 0 && data.lateMinutes <= 600
+        && data.method in ['qr_usb', 'qr_camera', 'manual_admin']
+        && data.semester in ['Ganjil', 'Genap']
+        && (!('note' in data) || (data.note is string && data.note.size() <= 200))
+        && data.recordedByUid is string && data.recordedByUid.size() <= 128
+        && data.recordedByEmail is string && data.recordedByEmail.size() <= 160
+        && data.scannedAt is timestamp;
+    }
+
+    function isValidWaliKelasOverride(data, overrideId) {
+      return data.keys().hasAll(['dateKey', 'nis', 'studentName', 'className', 'status', 'updatedByUid', 'updatedAt'])
+        && data.keys().hasOnly(['dateKey', 'nis', 'studentName', 'className', 'status', 'note', 'updatedByUid', 'updatedAt'])
+        && isValidDateKey(data.dateKey)
+        && data.nis is string && data.nis.size() >= 2 && data.nis.size() <= 32 && data.nis.matches('^[a-zA-Z0-9_\\-]+$')
+        && overrideId == data.dateKey + '_' + data.nis
+        && data.studentName is string && data.studentName.size() >= 2 && data.studentName.size() <= 120
+        && data.className is string && data.className.size() >= 1 && data.className.size() <= 40
+        && data.status in ['S', 'I', 'A', 'H_MANUAL']
+        && (!('note' in data) || (data.note is string && data.note.size() <= 200))
+        && data.updatedByUid is string && data.updatedByUid.size() <= 128
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWhatsAppLog(data) {
+      return data.keys().hasAll([
+          'dateKey', 'nis', 'studentName', 'className', 'eventType',
+          'recipientLabel', 'messagePreview', 'deliveryStatus',
+          'provider', 'createdByUid', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'dateKey', 'nis', 'studentName', 'className', 'eventType',
+          'recipientLabel', 'messagePreview', 'deliveryStatus',
+          'provider', 'errorMessage', 'createdByUid', 'createdAt'
+        ])
+        && isValidDateKey(data.dateKey)
+        && data.nis is string && data.nis.size() >= 2 && data.nis.size() <= 32 && data.nis.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.studentName is string && data.studentName.size() >= 2 && data.studentName.size() <= 120
+        && data.className is string && data.className.size() >= 1 && data.className.size() <= 40
+        && data.eventType in ['hadir', 'terlambat', 'tidak_absen']
+        && data.recipientLabel is string && data.recipientLabel.size() <= 60
+        && data.messagePreview is string && data.messagePreview.size() <= 1000
+        && data.deliveryStatus in ['terkirim', 'simulasi', 'menunggu', 'gagal']
+        && data.provider is string && data.provider.size() <= 40
+        && (!('errorMessage' in data) || (data.errorMessage is string && data.errorMessage.size() <= 300))
+        && data.createdByUid is string && data.createdByUid.size() <= 128
+        && data.createdAt is timestamp;
+    }
+
+    // ---------- Authorized Users (RBAC Registry) ----------
+    match /authorizedUsers/{emailKey} {
+      allow get: if isValidId(emailKey) && isSignedIn() && (emailKey == userEmailKey() || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(emailKey)
+        && isAdmin()
+        && isValidAuthorizedUser(incoming())
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(emailKey)
+        && isAdmin()
+        && isValidAuthorizedUser(incoming())
+        && incoming().email == existing().email
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'role', 'active', 'photoUrl', 'updatedAt']);
+      allow delete: if isValidId(emailKey) && isAdmin() && emailKey != userEmailKey();
+    }
+
+    // ---------- School Settings (Singleton: school & branding) ----------
+    match /settings/{settingId} {
+      allow get: if isValidId(settingId) && (settingId == 'school' || settingId == 'branding') && isAuthorizedUser();
+      allow list: if false;
+      allow create: if isValidId(settingId)
+        && isAdmin()
+        && incoming().updatedBy == request.auth.uid
+        && incoming().updatedAt == request.time
+        && (
+          (settingId == 'school' && isValidSchoolSettings(incoming())) ||
+          (settingId == 'branding' && isValidSchoolBranding(incoming()))
+        );
+      allow update: if isValidId(settingId)
+        && isAdmin()
+        && incoming().updatedBy == request.auth.uid
+        && incoming().updatedAt == request.time
+        && (
+          (
+            settingId == 'school'
+            && isValidSchoolSettings(incoming())
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'schoolName', 'npsn', 'statusAccreditation', 'principalName',
+              'academicYear', 'activeSemester', 'address', 'entryDeadline',
+              'absentCutoff', 'schoolLogoUrl', 'adminDisplayName', 'adminPhotoUrl',
+              'waMode', 'waAutoOnScan', 'waAutoOnAbsent', 'waTemplatePresent',
+              'waTemplateLate', 'waTemplateAbsent', 'updatedBy', 'updatedAt'
+            ])
+          ) || (
+            settingId == 'branding'
+            && isValidSchoolBranding(incoming())
+            && incoming().diff(existing()).affectedKeys().hasOnly(['logoDataUrl', 'updatedBy', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(settingId) && settingId == 'branding' && isAdmin();
+    }
+
+    // ---------- School Holidays ----------
+    match /holidays/{holidayId} {
+      allow get: if isValidId(holidayId) && isAuthorizedUser();
+      allow list: if isAuthorizedUser();
+      allow create: if isValidId(holidayId)
+        && isAdmin()
+        && isValidHoliday(incoming())
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(holidayId)
+        && isAdmin()
+        && isValidHoliday(incoming())
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['label', 'startDate', 'endDate', 'description', 'updatedAt']);
+      allow delete: if isValidId(holidayId) && isAdmin();
+    }
+
+    // ---------- Students Roster (Non-PII) ----------
+    match /students/{nis} {
+      allow get: if isValidId(nis) && isAuthorizedUser();
+      allow list: if isAuthorizedUser();
+      allow create: if isValidId(nis)
+        && isAdmin()
+        && isValidStudent(incoming(), nis)
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(nis)
+        && isAdmin()
+        && isValidStudent(incoming(), nis)
+        && incoming().nis == existing().nis
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'className', 'qrPayload', 'active', 'updatedAt']);
+      allow delete: if isValidId(nis) && isAdmin();
+    }
+
+    // ---------- Student Parent Contacts (PII Isolated — Admin Only) ----------
+    match /studentContacts/{nis} {
+      allow get: if isValidId(nis) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(nis)
+        && isAdmin()
+        && isValidStudentContact(incoming(), nis)
+        && exists(/databases/$(database)/documents/students/$(nis))
+        && incoming().updatedBy == request.auth.uid
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(nis)
+        && isAdmin()
+        && isValidStudentContact(incoming(), nis)
+        && incoming().nis == existing().nis
+        && incoming().updatedBy == request.auth.uid
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['parentName', 'parentPhone', 'updatedBy', 'updatedAt']);
+      allow delete: if isValidId(nis) && isAdmin();
+    }
+
+    // ---------- Attendance Records (Deterministic ID: {dateKey}_{nis}) ----------
+    match /attendance/{recordId} {
+      allow get: if isValidId(recordId) && isAuthorizedUser();
+      allow list: if isAuthorizedUser();
+      allow create: if isValidId(recordId)
+        && isAuthorizedUser()
+        && isValidAttendance(incoming(), recordId)
+        && exists(/databases/$(database)/documents/students/$(incoming().nis))
+        && incoming().recordedByUid == request.auth.uid
+        && incoming().recordedByEmail == userEmailLower()
+        && incoming().scannedAt == request.time
+        && (incoming().method != 'manual_admin' || isAdmin());
+      allow update: if isValidId(recordId)
+        && isAdmin()
+        && isValidAttendance(incoming(), recordId)
+        && incoming().dateKey == existing().dateKey
+        && incoming().nis == existing().nis
+        && incoming().recordedByUid == existing().recordedByUid
+        && incoming().recordedByEmail == existing().recordedByEmail
+        && incoming().scannedAt == existing().scannedAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'lateMinutes', 'timeText', 'note', 'method']);
+      allow delete: if isValidId(recordId) && isAdmin();
+    }
+
+    // ---------- Wali Kelas Manual Overrides (Admin Only) ----------
+    match /waliKelasOverrides/{overrideId} {
+      allow get: if isValidId(overrideId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(overrideId)
+        && isAdmin()
+        && isValidWaliKelasOverride(incoming(), overrideId)
+        && exists(/databases/$(database)/documents/students/$(incoming().nis))
+        && incoming().updatedByUid == request.auth.uid
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(overrideId)
+        && isAdmin()
+        && isValidWaliKelasOverride(incoming(), overrideId)
+        && incoming().dateKey == existing().dateKey
+        && incoming().nis == existing().nis
+        && incoming().updatedByUid == request.auth.uid
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'note', 'studentName', 'className', 'updatedByUid', 'updatedAt']);
+      allow delete: if isValidId(overrideId) && isAdmin();
+    }
+
+    // ---------- WhatsApp Notification Logs ----------
+    match /whatsappLogs/{logId} {
+      allow get: if isValidId(logId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(logId)
+        && isAuthorizedUser()
+        && isValidWhatsAppLog(incoming())
+        && incoming().createdByUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && (isAdmin() || (incoming().deliveryStatus == 'menunggu' && incoming().recipientLabel == 'Tersimpan di Admin'));
+      allow update: if isValidId(logId)
+        && isAdmin()
+        && isValidWhatsAppLog(incoming())
+        && incoming().createdByUid == existing().createdByUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['deliveryStatus', 'errorMessage', 'provider', 'recipientLabel', 'messagePreview']);
+      allow delete: if isValidId(logId) && isAdmin();
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "SAPA MAJA - Absensi QR SMAN 1 Majalaya",
+  "description": "Sistem Absensi Pelajar Berbasis QR Code dan Notifikasi WhatsApp Orang Tua SMA Negeri 1 Majalaya Karawang (NPSN 69915810).",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
