@@ -22,24 +22,32 @@ interface SettingsViewProps {
   settings: SchoolSettings;
   effectiveLogoUrl?: string;
   hasUploadedLogo: boolean;
+  effectiveAdminPhotoUrl?: string;
+  hasUploadedAdminPhoto: boolean;
   holidays: Holiday[];
   authorizedUsers: AuthorizedUser[];
   currentUserEmail: string;
   onSaveSettings: (patch: Partial<SchoolSettings>) => Promise<void>;
   onUploadSchoolLogo: (dataUrl: string) => Promise<void>;
   onResetSchoolLogo: () => Promise<void>;
+  onUploadAdminPhoto: (dataUrl: string) => Promise<void>;
+  onResetAdminPhoto: () => Promise<void>;
 }
 
 export function SettingsView({
   settings,
   effectiveLogoUrl,
   hasUploadedLogo,
+  effectiveAdminPhotoUrl,
+  hasUploadedAdminPhoto,
   holidays,
   authorizedUsers,
   currentUserEmail,
   onSaveSettings,
   onUploadSchoolLogo,
   onResetSchoolLogo,
+  onUploadAdminPhoto,
+  onResetAdminPhoto,
 }: SettingsViewProps) {
   const [schoolName, setSchoolName] = useState(settings.schoolName);
   const [npsn, setNpsn] = useState(settings.npsn);
@@ -56,6 +64,8 @@ export function SettingsView({
   const [savingProfile, setSavingProfile] = useState(false);
   const [uploadingLogo, setUploadingLogo] = useState(false);
   const logoFileInputRef = useRef<HTMLInputElement>(null);
+  const [uploadingAdminPhoto, setUploadingAdminPhoto] = useState(false);
+  const adminPhotoFileInputRef = useRef<HTMLInputElement>(null);
 
   const [holidayLabel, setHolidayLabel] = useState('');
   const [holidayStart, setHolidayStart] = useState('');
@@ -128,14 +138,45 @@ export function SettingsView({
     }
   };
 
+  const handleAdminPhotoFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setUploadingAdminPhoto(true);
+    try {
+      const dataUrl = await resizeLogoFileToDataUrl(file, 256);
+      await onUploadAdminPhoto(dataUrl);
+      showToast('ok', 'Foto profil admin berhasil diunggah dan diterapkan.');
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Gagal mengunggah foto profil admin.';
+      showToast('err', msg);
+    } finally {
+      setUploadingAdminPhoto(false);
+    }
+  };
+
+  const handleResetAdminPhotoClick = async () => {
+    setUploadingAdminPhoto(true);
+    try {
+      await onResetAdminPhoto();
+      setAdminPhotoUrl('');
+      showToast('ok', 'Foto profil admin dikembalikan ke foto akun Google.');
+    } catch {
+      showToast('err', 'Gagal mereset foto profil admin.');
+    } finally {
+      setUploadingAdminPhoto(false);
+    }
+  };
+
   const handleSaveProfile = async (e: FormEvent) => {
     e.preventDefault();
     const cleanedLogo = schoolLogoUrl.trim() === DEFAULT_CREST_URL ? '' : schoolLogoUrl.trim();
+    const cleanedAdminPhoto = adminPhotoUrl.trim();
     if (!validateOptionalHttpsUrl(cleanedLogo)) {
       showToast('err', 'URL logo sekolah harus diawali https:// atau dikosongkan untuk logo bawaan.');
       return;
     }
-    if (!validateOptionalHttpsUrl(adminPhotoUrl)) {
+    if (!validateOptionalHttpsUrl(cleanedAdminPhoto)) {
       showToast('err', 'URL foto profil admin harus diawali https:// atau dikosongkan.');
       return;
     }
@@ -144,6 +185,10 @@ export function SettingsView({
       // If user explicitly provided a new HTTPS logo URL, clear uploaded logo so URL takes effect
       if (cleanedLogo && hasUploadedLogo) {
         await onUploadSchoolLogo('');
+      }
+      // If user explicitly provided a new HTTPS admin photo URL, clear uploaded photo so URL takes effect
+      if (cleanedAdminPhoto && hasUploadedAdminPhoto) {
+        await onUploadAdminPhoto('');
       }
       await onSaveSettings({
         schoolName: schoolName.trim(),
@@ -157,7 +202,7 @@ export function SettingsView({
         absentCutoff,
         schoolLogoUrl: cleanedLogo,
         adminDisplayName: adminDisplayName.trim(),
-        adminPhotoUrl: adminPhotoUrl.trim(),
+        adminPhotoUrl: cleanedAdminPhoto,
       });
       showToast('ok', 'Pengaturan profil sekolah, jam masuk, dan profil admin berhasil disimpan.');
     } catch {
@@ -434,13 +479,56 @@ export function SettingsView({
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">URL Foto Admin (HTTPS)</label>
+            <label className="block text-xs font-medium text-slate-700 mb-1">Foto Profil Admin</label>
+            <div className="flex flex-wrap items-center gap-3 p-2.5 bg-slate-50 border border-slate-200 rounded-lg">
+              {effectiveAdminPhotoUrl ? (
+                <img
+                  src={effectiveAdminPhotoUrl}
+                  alt={adminDisplayName || 'Foto Admin'}
+                  referrerPolicy="no-referrer"
+                  className="w-11 h-11 rounded-full object-cover border border-slate-200 shrink-0 bg-white"
+                />
+              ) : (
+                <div className="w-11 h-11 rounded-full bg-[#1A1D21] text-white text-xs font-bold flex items-center justify-center shrink-0">
+                  {(adminDisplayName || 'AD').slice(0, 2).toUpperCase()}
+                </div>
+              )}
+              <div className="flex flex-wrap items-center gap-1.5 flex-1 min-w-0">
+                <input
+                  ref={adminPhotoFileInputRef}
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  onChange={(e) => void handleAdminPhotoFileChange(e)}
+                  className="hidden"
+                />
+                <button
+                  type="button"
+                  disabled={uploadingAdminPhoto}
+                  onClick={() => adminPhotoFileInputRef.current?.click()}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-[#0F2942] hover:bg-[#163A5C] rounded-lg transition-colors cursor-pointer disabled:opacity-50"
+                >
+                  <Upload className="w-3.5 h-3.5" />
+                  {uploadingAdminPhoto ? 'Mengunggah...' : 'Unggah Foto'}
+                </button>
+                {(hasUploadedAdminPhoto || Boolean(adminPhotoUrl.trim())) && (
+                  <button
+                    type="button"
+                    disabled={uploadingAdminPhoto}
+                    onClick={() => void handleResetAdminPhotoClick()}
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg transition-colors cursor-pointer disabled:opacity-50"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    Reset
+                  </button>
+                )}
+              </div>
+            </div>
             <input
               type="text"
               value={adminPhotoUrl}
               onChange={(e) => setAdminPhotoUrl(e.target.value)}
-              placeholder="Kosongkan untuk foto akun Google"
-              className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg"
+              placeholder={hasUploadedAdminPhoto ? 'Menggunakan foto hasil unggah' : 'Atau URL HTTPS (kosongkan untuk foto Google)'}
+              className="mt-2 w-full px-3 py-1.5 text-xs border border-slate-300 rounded-lg"
             />
           </div>
         </div>

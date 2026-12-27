@@ -127,11 +127,18 @@ service cloud.firestore {
     }
 
     function isValidSchoolBranding(data) {
-      return data.keys().hasAll(['logoDataUrl', 'updatedBy', 'updatedAt'])
-        && data.keys().hasOnly(['logoDataUrl', 'updatedBy', 'updatedAt'])
-        && data.logoDataUrl is string
-        && data.logoDataUrl.size() <= 120000
-        && (data.logoDataUrl == '' || data.logoDataUrl.matches('^data:image/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$'))
+      return data.keys().hasAll(['updatedBy', 'updatedAt'])
+        && data.keys().hasOnly(['logoDataUrl', 'adminPhotoDataUrl', 'updatedBy', 'updatedAt'])
+        && (!('logoDataUrl' in data) || (
+          data.logoDataUrl is string
+          && data.logoDataUrl.size() <= 120000
+          && (data.logoDataUrl == '' || data.logoDataUrl.matches('^data:image/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$'))
+        ))
+        && (!('adminPhotoDataUrl' in data) || (
+          data.adminPhotoDataUrl is string
+          && data.adminPhotoDataUrl.size() <= 120000
+          && (data.adminPhotoDataUrl == '' || data.adminPhotoDataUrl.matches('^data:image/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$'))
+        ))
         && data.updatedBy is string && data.updatedBy.size() <= 128
         && data.updatedAt is timestamp;
     }
@@ -289,7 +296,7 @@ service cloud.firestore {
           ) || (
             settingId == 'branding'
             && isValidSchoolBranding(incoming())
-            && incoming().diff(existing()).affectedKeys().hasOnly(['logoDataUrl', 'updatedBy', 'updatedAt'])
+            && incoming().diff(existing()).affectedKeys().hasOnly(['logoDataUrl', 'adminPhotoDataUrl', 'updatedBy', 'updatedAt'])
           )
         );
       allow delete: if isValidId(settingId) && settingId == 'branding' && isAdmin();

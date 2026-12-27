@@ -85,7 +85,7 @@
     },
     "SchoolBranding": {
       "title": "SchoolBranding",
-      "description": "Logo sekolah kustom hasil unggah (PNG/JPEG/WebP terkompresi <= 120KB) pada dokumen terpisah agar pengaturan utama tetap ringan.",
+      "description": "Logo sekolah dan foto profil admin kustom hasil unggah (PNG/JPEG/WebP terkompresi <= 120KB) pada dokumen terpisah agar pengaturan utama tetap ringan.",
       "type": "object",
       "properties": {
         "logoDataUrl": {
@@ -93,10 +93,15 @@
           "maxLength": 120000,
           "pattern": "^data:image/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$"
         },
+        "adminPhotoDataUrl": {
+          "type": "string",
+          "maxLength": 120000,
+          "pattern": "^data:image/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$"
+        },
         "updatedBy": { "type": "string", "maxLength": 128 },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
-      "required": ["logoDataUrl", "updatedBy", "updatedAt"]
+      "required": ["updatedBy", "updatedAt"]
     },
     "Holiday": {
       "title": "Holiday",

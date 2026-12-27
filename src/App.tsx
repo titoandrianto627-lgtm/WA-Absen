@@ -7,7 +7,6 @@ import {
 } from 'firebase/auth';
 import {
   collection,
-  deleteDoc,
   doc,
   getDoc,
   getDocs,
@@ -114,6 +113,7 @@ function SapaMajaShell() {
 
   const [settings, setSettings] = useState<SchoolSettings>(DEFAULT_SETTINGS);
   const [uploadedLogoDataUrl, setUploadedLogoDataUrl] = useState('');
+  const [uploadedAdminPhotoDataUrl, setUploadedAdminPhotoDataUrl] = useState('');
   const [holidays, setHolidays] = useState<Holiday[]>([]);
   const [students, setStudents] = useState<Student[]>([]);
   const [studentContacts, setStudentContacts] = useState<Map<string, StudentContact>>(new Map());
@@ -199,10 +199,14 @@ function SapaMajaShell() {
       doc(db, 'settings', 'branding'),
       (snap) => {
         if (snap.exists()) {
-          const data = snap.data() as { logoDataUrl?: string };
+          const data = snap.data() as { logoDataUrl?: string; adminPhotoDataUrl?: string };
           setUploadedLogoDataUrl(typeof data.logoDataUrl === 'string' ? data.logoDataUrl : '');
+          setUploadedAdminPhotoDataUrl(
+            typeof data.adminPhotoDataUrl === 'string' ? data.adminPhotoDataUrl : ''
+          );
         } else {
           setUploadedLogoDataUrl('');
+          setUploadedAdminPhotoDataUrl('');
         }
       },
       (err) => {
@@ -428,11 +432,15 @@ function SapaMajaShell() {
     const user = auth.currentUser;
     if (!user || userRole !== 'admin') return;
     try {
-      await setDoc(doc(db, 'settings', 'branding'), {
-        logoDataUrl,
-        updatedBy: user.uid,
-        updatedAt: serverTimestamp(),
-      });
+      await setDoc(
+        doc(db, 'settings', 'branding'),
+        {
+          logoDataUrl,
+          updatedBy: user.uid,
+          updatedAt: serverTimestamp(),
+        },
+        { merge: true }
+      );
     } catch (err) {
       handleFirestoreError(err, OperationType.WRITE, 'settings/branding');
     }
@@ -442,19 +450,65 @@ function SapaMajaShell() {
     const user = auth.currentUser;
     if (!user || userRole !== 'admin') return;
     try {
-      await deleteDoc(doc(db, 'settings', 'branding')).catch(() => {});
+      await setDoc(
+        doc(db, 'settings', 'branding'),
+        {
+          logoDataUrl: '',
+          updatedBy: user.uid,
+          updatedAt: serverTimestamp(),
+        },
+        { merge: true }
+      );
       await handleSaveSettings({ schoolLogoUrl: '' });
     } catch (err) {
-      handleFirestoreError(err, OperationType.DELETE, 'settings/branding');
+      handleFirestoreError(err, OperationType.WRITE, 'settings/branding');
+    }
+  };
+
+  const handleUploadAdminPhoto = async (adminPhotoDataUrl: string) => {
+    const user = auth.currentUser;
+    if (!user || userRole !== 'admin') return;
+    try {
+      await setDoc(
+        doc(db, 'settings', 'branding'),
+        {
+          adminPhotoDataUrl,
+          updatedBy: user.uid,
+          updatedAt: serverTimestamp(),
+        },
+        { merge: true }
+      );
+    } catch (err) {
+      handleFirestoreError(err, OperationType.WRITE, 'settings/branding');
+    }
+  };
+
+  const handleResetAdminPhoto = async () => {
+    const user = auth.currentUser;
+    if (!user || userRole !== 'admin') return;
+    try {
+      await setDoc(
+        doc(db, 'settings', 'branding'),
+        {
+          adminPhotoDataUrl: '',
+          updatedBy: user.uid,
+          updatedAt: serverTimestamp(),
+        },
+        { merge: true }
+      );
+      await handleSaveSettings({ adminPhotoUrl: '' });
+    } catch (err) {
+      handleFirestoreError(err, OperationType.WRITE, 'settings/branding');
     }
   };
 
   const displaySettings = useMemo<SchoolSettings>(() => {
-    if (uploadedLogoDataUrl) {
-      return { ...settings, schoolLogoUrl: uploadedLogoDataUrl };
-    }
-    return settings;
-  }, [settings, uploadedLogoDataUrl]);
+    return {
+      ...settings,
+      ...(uploadedLogoDataUrl ? { schoolLogoUrl: uploadedLogoDataUrl } : {}),
+      ...(uploadedAdminPhotoDataUrl ? { adminPhotoUrl: uploadedAdminPhotoDataUrl } : {}),
+    };
+  }, [settings, uploadedLogoDataUrl, uploadedAdminPhotoDataUrl]);
 
   const visibleNavItems = useMemo(
     () => NAV_ITEMS.filter((item) => (userRole === 'admin' ? true : !item.adminOnly)),
@@ -499,7 +553,7 @@ function SapaMajaShell() {
       : firebaseUser.displayName || 'Pengguna';
 
   const displayUserAvatar =
-    (isValidSafeHttpsOrLocalAsset(settings.adminPhotoUrl) ? settings.adminPhotoUrl : '') ||
+    (isValidSafeHttpsOrLocalAsset(displaySettings.adminPhotoUrl) ? displaySettings.adminPhotoUrl : '') ||
     (isValidSafeHttpsOrLocalAsset(firebaseUser.photoURL || undefined) ? firebaseUser.photoURL || '' : '');
 
   const topPillNavItems = visibleNavItems.filter((n) => n.id !== 'settings');
@@ -844,12 +898,16 @@ function SapaMajaShell() {
               settings={settings}
               effectiveLogoUrl={displaySettings.schoolLogoUrl}
               hasUploadedLogo={Boolean(uploadedLogoDataUrl)}
+              effectiveAdminPhotoUrl={displayUserAvatar}
+              hasUploadedAdminPhoto={Boolean(uploadedAdminPhotoDataUrl)}
               holidays={holidays}
               authorizedUsers={authorizedUsers}
               currentUserEmail={firebaseUser.email || ''}
               onSaveSettings={handleSaveSettings}
               onUploadSchoolLogo={handleUploadSchoolLogo}
               onResetSchoolLogo={handleResetSchoolLogo}
+              onUploadAdminPhoto={handleUploadAdminPhoto}
+              onResetAdminPhoto={handleResetAdminPhoto}
             />
           )}
           </main>
