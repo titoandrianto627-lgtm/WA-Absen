@@ -10,13 +10,18 @@ import {
   XCircle,
   Search,
   Volume2,
+  Trash2,
 } from 'lucide-react';
+import { deleteDoc, doc, writeBatch } from 'firebase/firestore';
+import { db, handleFirestoreError, OperationType } from '../lib/firebase';
 import { getDayOperationalStatus, getJakartaNowParts } from '../lib/utils';
 import {
   announceHolidayVoice,
   performAttendanceScan,
   type ScanFeedback,
 } from '../lib/attendanceScan';
+import { speakIndonesian } from '../lib/soundEffects';
+import { ConfirmModal } from './ConfirmModal';
 import type {
   AttendanceMethod,
   AttendanceRecord,
@@ -52,6 +57,65 @@ export function ScannerView({
   const [cameraActive, setCameraActive] = useState(false);
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [nowParts, setNowParts] = useState(() => getJakartaNowParts());
+  const [deleteTarget, setDeleteTarget] = useState<AttendanceRecord | null>(null);
+  const [deleteAllOpen, setDeleteAllOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [toast, setToast] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+
+  const showToast = (type: 'ok' | 'err', text: string) => {
+    setToast({ type, text });
+    window.setTimeout(() => setToast(null), 4000);
+  };
+
+  const handleDeleteOneAttendance = async () => {
+    if (!deleteTarget || userRole !== 'admin') return;
+    setDeleting(true);
+    try {
+      await deleteDoc(doc(db, 'attendance', deleteTarget.id));
+      if (feedback?.nis === deleteTarget.nis) {
+        setFeedback(null);
+      }
+      speakIndonesian(`Absensi ${deleteTarget.studentName} hari ini telah dihapus`);
+      showToast(
+        'ok',
+        `Absensi ${deleteTarget.studentName} (${deleteTarget.nis}) dihapus. Siswa bisa scan ulang sekarang.`
+      );
+      setDeleteTarget(null);
+    } catch (error) {
+      handleFirestoreError(error, OperationType.DELETE, `attendance/${deleteTarget.id}`);
+      showToast('err', 'Gagal menghapus data absensi siswa.');
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  const handleDeleteAllTodayAttendance = async () => {
+    if (userRole !== 'admin' || todayAttendance.length === 0) return;
+    setDeleting(true);
+    try {
+      const chunkSize = 200;
+      for (let i = 0; i < todayAttendance.length; i += chunkSize) {
+        const batch = writeBatch(db);
+        const slice = todayAttendance.slice(i, i + chunkSize);
+        for (const rec of slice) {
+          batch.delete(doc(db, 'attendance', rec.id));
+        }
+        await batch.commit();
+      }
+      setFeedback(null);
+      setDeleteAllOpen(false);
+      speakIndonesian('Semua data absensi hari ini berhasil dihapus');
+      showToast(
+        'ok',
+        `Seluruh ${todayAttendance.length} data absensi hari ini dihapus. Semua siswa dapat scan ulang.`
+      );
+    } catch (error) {
+      handleFirestoreError(error, OperationType.DELETE, 'attendance');
+      showToast('err', 'Gagal menghapus seluruh data absensi hari ini.');
+    } finally {
+      setDeleting(false);
+    }
+  };
 
   const usbInputRef = useRef<HTMLInputElement>(null);
   const html5QrRef = useRef<Html5Qrcode | null>(null);
@@ -421,17 +485,42 @@ export function ScannerView({
                 {todayAttendance.length} siswa tercatat hari ini ({nowParts.dateKey}) · Terbaru paling atas
               </p>
             </div>
-            <div className="relative w-full sm:w-56">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input
-                type="text"
-                value={searchReport}
-                onChange={(e) => setSearchReport(e.target.value)}
-                placeholder="Cari nama, NIS, kelas..."
-                className="w-full pl-9 pr-3 py-1.5 text-xs bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0F2942]/20"
-              />
+            <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+              <div className="relative flex-1 sm:flex-initial sm:w-52">
+                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  value={searchReport}
+                  onChange={(e) => setSearchReport(e.target.value)}
+                  placeholder="Cari nama, NIS, kelas..."
+                  className="w-full pl-9 pr-3 py-1.5 text-xs bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0F2942]/20"
+                />
+              </div>
+              {userRole === 'admin' && (
+                <button
+                  type="button"
+                  disabled={todayAttendance.length === 0 || deleting}
+                  onClick={() => setDeleteAllOpen(true)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 rounded-lg transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  Hapus Semua
+                </button>
+              )}
             </div>
           </div>
+
+          {toast && (
+            <div
+              className={`mx-5 mt-4 px-3.5 py-2.5 text-xs font-medium rounded-lg border ${
+                toast.type === 'ok'
+                  ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                  : 'bg-red-50 border-red-200 text-red-800'
+              }`}
+            >
+              {toast.text}
+            </div>
+          )}
 
           <div className="overflow-x-auto max-h-[540px] overflow-y-auto">
             <table className="w-full text-left border-collapse">
@@ -443,12 +532,18 @@ export function ScannerView({
                   <th className="py-3 px-4 whitespace-nowrap">Waktu Scan</th>
                   <th className="py-3 px-4 whitespace-nowrap">Status</th>
                   <th className="py-3 px-4 whitespace-nowrap">Metode</th>
+                  {userRole === 'admin' && (
+                    <th className="py-3 px-4 whitespace-nowrap text-right">Aksi</th>
+                  )}
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 text-sm">
                 {sortedReport.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="py-12 px-4 text-center text-xs text-slate-500">
+                    <td
+                      colSpan={userRole === 'admin' ? 7 : 6}
+                      className="py-12 px-4 text-center text-xs text-slate-500"
+                    >
                       {todayAttendance.length === 0
                         ? 'Belum ada data pemindaian untuk hari ini. Mulai pindai QR Code pada panel kiri.'
                         : 'Tidak ada data yang cocok dengan kata kunci pencarian.'}
@@ -483,6 +578,21 @@ export function ScannerView({
                             ? 'Manual Admin'
                             : 'USB Scanner'}
                       </td>
+                      {userRole === 'admin' && (
+                        <td className="py-2.5 px-4 text-right whitespace-nowrap">
+                          <button
+                            type="button"
+                            onClick={() => setDeleteTarget(rec)}
+                            disabled={deleting}
+                            title={`Hapus absen ${rec.studentName}`}
+                            aria-label={`Hapus absen ${rec.studentName}`}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-red-700 hover:bg-red-50 border border-transparent hover:border-red-200 rounded-md transition-colors cursor-pointer disabled:opacity-50"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                            Hapus
+                          </button>
+                        </td>
+                      )}
                     </tr>
                   ))
                 )}
@@ -491,6 +601,27 @@ export function ScannerView({
           </div>
         </div>
       </div>
+
+      <ConfirmModal
+        open={Boolean(deleteTarget)}
+        title="Hapus Absensi Siswa Hari Ini?"
+        description={`Data absensi ${deleteTarget?.studentName || ''} (NIS ${deleteTarget?.nis || ''}, pukul ${deleteTarget?.timeText || ''} WIB) akan dihapus agar siswa dapat mencoba scan QR dan notifikasi WA kembali.`}
+        confirmLabel="Hapus Absen"
+        loading={deleting}
+        onConfirm={handleDeleteOneAttendance}
+        onClose={() => setDeleteTarget(null)}
+      />
+
+      <ConfirmModal
+        open={deleteAllOpen}
+        title="Hapus Semua Absensi Hari Ini?"
+        description={`Tindakan ini akan menghapus seluruh ${todayAttendance.length} catatan kehadiran tanggal ${nowParts.dateKey} sehingga semua siswa bisa melakukan scan QR ulang untuk uji coba.`}
+        confirmLabel="Hapus Semua Absen"
+        requireText="HAPUS"
+        loading={deleting}
+        onConfirm={handleDeleteAllTodayAttendance}
+        onClose={() => setDeleteAllOpen(false)}
+      />
     </div>
   );
 }

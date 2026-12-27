@@ -31,6 +31,11 @@ export async function fetchWhatsAppServerStatus(): Promise<WhatsAppServerStatus>
     });
   }
   if (!res.ok) {
+    if (res.status === 404) {
+      throw new Error(
+        'HTTP 404: Server backend WhatsApp (/api/whatsapp/status) tidak aktif di alamat ini. Gunakan tautan pratinjau AI Studio (ais-dev-...) atau server Node.js yang menjalankan server.ts.'
+      );
+    }
     let detail = '';
     try {
       const errJson = (await res.json()) as { error?: string };
