@@ -21,6 +21,7 @@ import {
   LayoutDashboard,
   ScanLine,
   Users,
+  IdCard,
   ShieldAlert,
   Table2,
   ClipboardList,
@@ -57,6 +58,7 @@ import { SchoolCrest } from './components/SchoolCrest';
 import { DashboardView } from './components/DashboardView';
 import { ScannerView } from './components/ScannerView';
 import { StudentsView } from './components/StudentsView';
+import { QrCardsView } from './components/QrCardsView';
 import { DisciplineView } from './components/DisciplineView';
 import { AttendanceRecapView } from './components/AttendanceRecapView';
 import { WaliKelasRecapView } from './components/WaliKelasRecapView';
@@ -88,6 +90,7 @@ const NAV_ITEMS: NavItem[] = [
   { id: 'dashboard', label: 'Dashboard', shortLabel: 'Overview', icon: LayoutDashboard, adminOnly: false },
   { id: 'scanner', label: 'Scanner & Live Report', shortLabel: 'Scanner', icon: ScanLine, adminOnly: false },
   { id: 'students', label: 'Database Siswa', shortLabel: 'Siswa', icon: Users, adminOnly: true },
+  { id: 'qrcards', label: 'Cetak Kartu QR', shortLabel: 'Kartu QR', icon: IdCard, adminOnly: false },
   { id: 'discipline', label: 'Kedisiplinan', shortLabel: 'Disiplin', icon: ShieldAlert, adminOnly: true },
   { id: 'recap', label: 'Rekap Kehadiran', shortLabel: 'Rekap', icon: Table2, adminOnly: true },
   { id: 'walikelas', label: 'Rekap Wali Kelas', shortLabel: 'Wali Kelas', icon: ClipboardList, adminOnly: true },
@@ -588,7 +591,7 @@ function SapaMajaShell() {
 
   return (
     <div className="min-h-screen bg-[#F2F3F5] dark:bg-[#0D1014] text-[#1A1D21] dark:text-slate-100 transition-colors">
-      <div className="max-w-[1520px] mx-auto px-3 sm:px-5 py-3 sm:py-4 flex flex-col gap-4 min-h-screen">
+      <div className="max-w-[1520px] mx-auto px-3 sm:px-5 py-3 sm:py-4 flex flex-col gap-4 min-h-screen print:p-0 print:gap-0 print:max-w-none">
         {/* TOP FLOATING BAR (Brand — Pill Nav — Profile & Actions) */}
         <header className="no-print sticky top-3 z-30 flex items-center justify-between gap-4 bg-white/95 dark:bg-[#151A21]/95 backdrop-blur-md border border-neutral-200/80 dark:border-white/10 rounded-full px-3 sm:px-4 py-2 shadow-[0_4px_20px_-8px_rgba(15,23,42,0.08)]">
           {/* Left: Mobile menu + School logo + Wordmark */}
@@ -622,7 +625,7 @@ function SapaMajaShell() {
                   key={item.id}
                   type="button"
                   onClick={() => navigate(item.id)}
-                  className={`px-3 xl:px-4 py-1.5 text-xs font-semibold rounded-full transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  className={`px-2.5 xl:px-3.5 py-1.5 text-xs font-semibold rounded-full transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                     isActive
                       ? 'bg-[#1A1D21] text-white dark:bg-[#EE5D2B] shadow-sm'
                       : 'text-neutral-600 dark:text-slate-300 hover:text-[#1A1D21] dark:hover:text-white'
@@ -849,7 +852,7 @@ function SapaMajaShell() {
           {/* Main Content Viewport */}
           <main className="flex-1 min-w-0 pb-8">
             {activeMenu !== 'dashboard' && (
-              <div className="mb-4 px-1 flex items-center justify-between gap-3">
+              <div className="no-print mb-4 px-1 flex items-center justify-between gap-3">
                 <h1 className="font-display text-xl sm:text-2xl font-bold text-[#1A1D21] dark:text-white truncate">
                   {activeNavMeta?.label}
                 </h1>
@@ -891,6 +894,13 @@ function SapaMajaShell() {
               settings={displaySettings}
               students={students}
               studentContacts={studentContacts}
+            />
+          )}
+
+          {activeMenu === 'qrcards' && (
+            <QrCardsView
+              settings={displaySettings}
+              students={students}
             />
           )}
 

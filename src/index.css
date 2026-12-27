@@ -59,7 +59,7 @@
     color: #F1F5F9;
   }
 
-  html.dark .sapa-subpage .bg-white:not(img):not(canvas) {
+  html.dark .sapa-subpage .bg-white:not(img):not(canvas):not(.qr-card-surface) {
     background-color: #151A21;
   }
 
@@ -427,13 +427,49 @@
   }
 }
 
-/* Print layout for Student QR Cards */
+/* Print layout for Student QR Cards (exact CR80 / KTP portrait: 53.98 x 85.6 mm) */
 @media print {
+  @page {
+    size: A4 portrait;
+    margin: 10mm;
+  }
   .no-print {
     display: none !important;
   }
   body {
     background: #FFFFFF !important;
     color: #0F172A !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  .qr-print-grid {
+    display: grid !important;
+    grid-template-columns: repeat(3, 53.98mm) !important;
+    gap: 5mm !important;
+    justify-content: center !important;
+    padding: 0 !important;
+    margin: 0 auto !important;
+  }
+  .qr-card-outer {
+    border: none !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+  .qr-print-card {
+    width: 53.98mm !important;
+    height: 85.6mm !important;
+    max-width: none !important;
+    aspect-ratio: auto !important;
+    border: 0.35mm dashed #94A3B8 !important;
+    border-radius: 3.18mm !important;
+    box-sizing: border-box !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
   }
 }

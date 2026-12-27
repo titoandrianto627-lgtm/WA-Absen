@@ -9,6 +9,7 @@ import {
   AlertTriangle,
   XCircle,
   Search,
+  Volume2,
 } from 'lucide-react';
 import { doc, getDoc, serverTimestamp, setDoc } from 'firebase/firestore';
 import { auth, db, handleFirestoreError, OperationType } from '../lib/firebase';
@@ -75,6 +76,7 @@ export function ScannerView({
   const usbInputRef = useRef<HTMLInputElement>(null);
   const html5QrRef = useRef<Html5Qrcode | null>(null);
   const lastScannedRef = useRef<{ code: string; at: number }>({ code: '', at: 0 });
+  const holidaySpokenDateRef = useRef<string>('');
 
   useEffect(() => {
     const timer = window.setInterval(() => {
@@ -123,8 +125,26 @@ export function ScannerView({
     }
   }, [opStatus.active, cameraActive, stopCamera]);
 
+  const announceHolidayVoice = useCallback((reason: string) => {
+    playScanBeep('error');
+    speakIndonesian(
+      `Mohon maaf, hari ini adalah hari libur, ${reason}. Pemindaian absensi tidak dapat dilakukan.`
+    );
+  }, []);
+
   useEffect(() => {
-    if (scanMode === 'usb' && opStatus.active) {
+    if (opStatus.active) {
+      holidaySpokenDateRef.current = '';
+      return;
+    }
+    if (holidaySpokenDateRef.current !== nowParts.dateKey) {
+      holidaySpokenDateRef.current = nowParts.dateKey;
+      announceHolidayVoice(opStatus.reason);
+    }
+  }, [opStatus.active, opStatus.reason, nowParts.dateKey, announceHolidayVoice]);
+
+  useEffect(() => {
+    if (scanMode === 'usb') {
       usbInputRef.current?.focus();
     }
   }, [scanMode, opStatus.active]);
@@ -137,12 +157,11 @@ export function ScannerView({
       const freshNow = getJakartaNowParts();
       const freshOp = getDayOperationalStatus(freshNow.dateKey, holidays);
       if (!freshOp.active) {
-        playScanBeep('error');
-        speakIndonesian('Scanner dinonaktifkan hari libur');
+        announceHolidayVoice(freshOp.reason);
         setFeedback({
           type: 'error',
-          title: 'Scanner Dinonaktifkan',
-          detail: `Absensi tidak dibuka hari ini (${freshOp.reason}).`,
+          title: 'Hari Libur — Pemindaian Ditolak',
+          detail: `Absensi tidak dibuka hari ini (${freshOp.reason}). Pemindaian siswa tidak dicatat ke sistem.`,
         });
         return;
       }
@@ -299,7 +318,7 @@ export function ScannerView({
         }
       }
     },
-    [holidays, processing, scanMode, settings, studentByNis, studentContacts, userRole]
+    [announceHolidayVoice, holidays, processing, scanMode, settings, studentByNis, studentContacts, userRole]
   );
 
   const handleUsbSubmit = (e: FormEvent) => {
@@ -313,6 +332,12 @@ export function ScannerView({
   const startCamera = async () => {
     setCameraError(null);
     if (!opStatus.active) {
+      announceHolidayVoice(opStatus.reason);
+      setFeedback({
+        type: 'error',
+        title: 'Hari Libur — Pemindaian Ditolak',
+        detail: `Absensi tidak dibuka hari ini (${opStatus.reason}). Kamera scanner tidak diaktifkan.`,
+      });
       setCameraError(`Scanner dinonaktifkan: ${opStatus.reason}`);
       return;
     }
@@ -376,14 +401,25 @@ export function ScannerView({
   return (
     <div className="space-y-6">
       {!opStatus.active && (
-        <div className="flex items-start gap-3.5 px-5 py-4 bg-red-50 border border-red-200 rounded-xl text-red-900">
-          <CalendarOff className="w-5 h-5 text-red-700 shrink-0 mt-0.5" />
-          <div>
-            <p className="text-sm font-bold">Scanner Otomatis Dinonaktifkan</p>
-            <p className="text-xs text-red-800 mt-0.5">
-              Hari ini ({nowParts.readableDate}) adalah <span className="font-semibold">{opStatus.reason}</span>. Pemindaian QR Code melalui USB scanner maupun kamera ditutup otomatis.
-            </p>
+        <div className="flex flex-wrap items-start justify-between gap-3.5 px-5 py-4 bg-red-50 border border-red-200 rounded-xl text-red-900">
+          <div className="flex items-start gap-3.5 min-w-0 flex-1">
+            <CalendarOff className="w-5 h-5 text-red-700 shrink-0 mt-0.5" />
+            <div>
+              <p className="text-sm font-bold">Scanner Otomatis Dinonaktifkan (Hari Libur)</p>
+              <p className="text-xs text-red-800 mt-0.5">
+                Hari ini ({nowParts.readableDate}) adalah <span className="font-semibold">{opStatus.reason}</span>. Jika siswa mencoba memindai kartu QR melalui USB scanner atau kamera, sistem akan menolak dan memberi peringatan suara manusia.
+              </p>
+            </div>
           </div>
+          <button
+            type="button"
+            data-sound="none"
+            onClick={() => announceHolidayVoice(opStatus.reason)}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-red-800 bg-white border border-red-300 hover:bg-red-100 rounded-lg transition-colors cursor-pointer shrink-0"
+          >
+            <Volume2 className="w-3.5 h-3.5" />
+            Putar Peringatan Suara
+          </button>
         </div>
       )}
 
@@ -443,18 +479,28 @@ export function ScannerView({
                   type="text"
                   value={usbValue}
                   onChange={(e) => setUsbValue(e.target.value)}
-                  disabled={!opStatus.active || processing}
-                  placeholder={opStatus.active ? 'Contoh: SAPAMAJA:26001 atau 26001' : 'Scanner nonaktif hari libur'}
+                  disabled={processing}
+                  placeholder={
+                    opStatus.active
+                      ? 'Contoh: SAPAMAJA:26001 atau 26001'
+                      : 'Hari libur — jika discan akan berbunyi peringatan suara'
+                  }
                   autoComplete="off"
                   className="w-full px-4 py-3 text-sm font-mono bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0F2942]/25 focus:border-[#0F2942] disabled:opacity-60 disabled:bg-slate-100"
                 />
               </div>
               <button
                 type="submit"
-                disabled={!opStatus.active || processing || !usbValue.trim()}
-                className="w-full py-2.5 px-4 text-sm font-semibold text-white bg-[#0F2942] hover:bg-[#163A5C] rounded-lg transition-colors cursor-pointer disabled:opacity-50"
+                disabled={processing || (opStatus.active && !usbValue.trim())}
+                className={`w-full py-2.5 px-4 text-sm font-semibold text-white rounded-lg transition-colors cursor-pointer disabled:opacity-50 ${
+                  opStatus.active ? 'bg-[#0F2942] hover:bg-[#163A5C]' : 'bg-red-700 hover:bg-red-800'
+                }`}
               >
-                {processing ? 'Memproses Absensi...' : 'Catat Kehadiran'}
+                {processing
+                  ? 'Memproses Absensi...'
+                  : opStatus.active
+                    ? 'Catat Kehadiran'
+                    : 'Coba Scan (Hari Libur — Uji Suara)'}
               </button>
               <p className="text-xs text-slate-500 leading-relaxed">
                 Kolom input selalu siap menerima karakter dari USB scanner (otomatis mengirim saat scanner mengirimkan tombol Enter). Setiap QR hanya berlaku satu kali per hari.
@@ -485,11 +531,13 @@ export function ScannerView({
                 <button
                   type="button"
                   onClick={() => void startCamera()}
-                  disabled={!opStatus.active || processing}
-                  className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 text-sm font-semibold text-white bg-[#0F2942] hover:bg-[#163A5C] rounded-lg transition-colors cursor-pointer disabled:opacity-50"
+                  disabled={processing}
+                  className={`w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 text-sm font-semibold text-white rounded-lg transition-colors cursor-pointer disabled:opacity-50 ${
+                    opStatus.active ? 'bg-[#0F2942] hover:bg-[#163A5C]' : 'bg-red-700 hover:bg-red-800'
+                  }`}
                 >
                   <Camera className="w-4 h-4" />
-                  Aktifkan Kamera Scanner
+                  {opStatus.active ? 'Aktifkan Kamera Scanner' : 'Kamera Ditutup (Hari Libur)'}
                 </button>
               ) : (
                 <button

@@ -132,6 +132,7 @@ export type MenuId =
   | 'dashboard'
   | 'scanner'
   | 'students'
+  | 'qrcards'
   | 'discipline'
   | 'recap'
   | 'walikelas'
