@@ -187,10 +187,10 @@ export function DashboardView({
       {/* TOP BENTO GRID (3 Columns matching reference) */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-stretch">
         {/* Column 1: Clock, Primary Actions & School Mini Cards */}
-        <div className="xl:col-span-4 bg-white dark:bg-[#151A21] border border-neutral-200/80 dark:border-white/10 rounded-[24px] p-6 flex flex-col justify-between gap-5 shadow-[0_2px_12px_-4px_rgba(15,23,42,0.05)]">
+        <div className="xl:col-span-4 bg-gradient-to-br from-white via-[#F4F8FF] to-[#EAF2FF] dark:from-[#151A21] dark:via-[#161E2C] dark:to-[#132238] border border-sky-200/80 dark:border-sky-400/20 rounded-[24px] p-6 flex flex-col justify-between gap-5 shadow-[0_6px_20px_-8px_rgba(37,99,235,0.16)]">
           <div>
             <div className="flex items-center justify-between gap-3">
-              <span className="text-xs font-medium text-neutral-500 dark:text-slate-400">
+              <span className="text-xs font-semibold text-sky-700 dark:text-sky-300">
                 Waktu Sistem (WIB)
               </span>
               <select
@@ -198,23 +198,23 @@ export function DashboardView({
                 value={settings.activeSemester}
                 disabled={userRole !== 'admin'}
                 onChange={(e) => void onChangeSemester(e.target.value as SemesterType)}
-                className="px-3 py-1 text-xs font-semibold text-[#1A1D21] dark:text-white bg-[#F2F3F5] dark:bg-white/10 border border-neutral-200 dark:border-white/10 rounded-full focus:outline-none cursor-pointer disabled:opacity-75"
+                className="px-3 py-1 text-xs font-semibold text-indigo-800 dark:text-indigo-200 bg-indigo-100/80 dark:bg-indigo-500/25 border border-indigo-200 dark:border-indigo-400/30 rounded-full focus:outline-none cursor-pointer disabled:opacity-75"
               >
                 <option value="Ganjil" className="text-slate-900">Ganjil</option>
                 <option value="Genap" className="text-slate-900">Genap</option>
               </select>
             </div>
 
-            <div className="mt-2 font-mono text-4xl sm:text-[42px] font-bold tracking-tight text-[#1A1D21] dark:text-white tabular-nums leading-none">
+            <div className="mt-2 font-mono text-4xl sm:text-[42px] font-bold tracking-tight text-slate-900 dark:text-white tabular-nums leading-none">
               {nowParts.timeText}
             </div>
-            <p className="mt-2 text-xs text-neutral-500 dark:text-slate-400">
+            <p className="mt-2 text-xs text-slate-600 dark:text-slate-300">
               {nowParts.readableDate} ·{' '}
               <span
                 className={
                   opStatus.active
                     ? 'font-semibold text-emerald-700 dark:text-emerald-400'
-                    : 'font-semibold text-red-700 dark:text-red-400'
+                    : 'font-semibold text-rose-600 dark:text-rose-400'
                 }
               >
                 {opStatus.active ? 'Sesi Aktif' : 'Scanner Nonaktif'}
@@ -226,7 +226,7 @@ export function DashboardView({
             <button
               type="button"
               onClick={() => onNavigate('scanner')}
-              className="inline-flex items-center justify-center gap-2 py-2.5 px-4 text-sm font-semibold text-white bg-[#1A1D21] hover:bg-[#2B3038] dark:bg-[#EE5D2B] dark:hover:bg-[#D94818] rounded-full transition-colors whitespace-nowrap cursor-pointer"
+              className="inline-flex items-center justify-center gap-2 py-2.5 px-4 text-sm font-semibold text-white bg-gradient-to-r from-[#2563EB] to-[#4F46E5] hover:from-[#1D4ED8] hover:to-[#4338CA] rounded-full shadow-[0_6px_16px_-6px_rgba(37,99,235,0.6)] transition-all whitespace-nowrap cursor-pointer"
             >
               <ScanLine className="w-4 h-4" />
               Scanner
@@ -234,45 +234,66 @@ export function DashboardView({
             <button
               type="button"
               onClick={() => onNavigate(userRole === 'admin' ? 'students' : 'scanner')}
-              className="inline-flex items-center justify-center gap-2 py-2.5 px-4 text-sm font-semibold text-[#1A1D21] dark:text-white bg-[#F2F3F5] hover:bg-neutral-200/80 dark:bg-white/10 dark:hover:bg-white/15 rounded-full transition-colors whitespace-nowrap cursor-pointer"
+              className="inline-flex items-center justify-center gap-2 py-2.5 px-4 text-sm font-semibold text-teal-800 dark:text-teal-200 bg-teal-50 hover:bg-teal-100 dark:bg-teal-500/20 dark:hover:bg-teal-500/30 border border-teal-200 dark:border-teal-400/25 rounded-full transition-colors whitespace-nowrap cursor-pointer"
             >
               <Database className="w-4 h-4" />
               {userRole === 'admin' ? 'Siswa' : 'Live'}
             </button>
           </div>
 
-          <div className="pt-4 border-t border-neutral-100 dark:border-white/10">
-            <div className="flex items-center justify-between text-[11px] font-medium text-neutral-500 dark:text-slate-400 mb-3">
+          <div className="pt-4 border-t border-sky-200/70 dark:border-white/10">
+            <div className="flex items-center justify-between text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-3">
               <span>Info Sesi</span>
-              <span>TP {settings.academicYear}</span>
+              <span className="text-indigo-700 dark:text-indigo-300">TP {settings.academicYear}</span>
             </div>
             <div className="grid grid-cols-3 gap-2.5">
-              <div className="bg-[#F7F8FA] dark:bg-white/5 rounded-2xl p-3">
-                <p className="text-[11px] text-neutral-500 dark:text-slate-400">Masuk</p>
-                <p className="mt-1 font-mono text-sm font-bold text-[#1A1D21] dark:text-white tabular-nums">
+              <div className="bg-sky-100/80 dark:bg-sky-500/15 border border-sky-200/80 dark:border-sky-400/20 rounded-2xl p-3">
+                <p className="text-[11px] font-medium text-sky-800 dark:text-sky-300">Masuk</p>
+                <p className="mt-1 font-mono text-sm font-bold text-sky-950 dark:text-white tabular-nums">
                   {settings.entryDeadline}
                 </p>
-                <p className="mt-0.5 text-[10px] text-emerald-700 dark:text-emerald-400 font-medium">Batas WIB</p>
+                <p className="mt-0.5 text-[10px] text-sky-700 dark:text-sky-300 font-semibold">Batas WIB</p>
               </div>
-              <div className="bg-[#F7F8FA] dark:bg-white/5 rounded-2xl p-3">
-                <p className="text-[11px] text-neutral-500 dark:text-slate-400">Kelas</p>
-                <p className="mt-1 font-mono text-sm font-bold text-[#1A1D21] dark:text-white tabular-nums">
+              <div className="bg-violet-100/80 dark:bg-violet-500/15 border border-violet-200/80 dark:border-violet-400/20 rounded-2xl p-3">
+                <p className="text-[11px] font-medium text-violet-800 dark:text-violet-300">Kelas</p>
+                <p className="mt-1 font-mono text-sm font-bold text-violet-950 dark:text-white tabular-nums">
                   {histogramData.length}
                 </p>
-                <p className="mt-0.5 text-[10px] text-neutral-500 dark:text-slate-400 font-medium">Rombel</p>
+                <p className="mt-0.5 text-[10px] text-violet-700 dark:text-violet-300 font-semibold">Rombel</p>
               </div>
-              <div className="bg-[#F7F8FA] dark:bg-white/5 rounded-2xl p-3">
-                <p className="text-[11px] text-neutral-500 dark:text-slate-400">Hari</p>
+              <div
+                className={`rounded-2xl p-3 border ${
+                  opStatus.active
+                    ? 'bg-emerald-100/80 dark:bg-emerald-500/15 border-emerald-200/80 dark:border-emerald-400/20'
+                    : 'bg-rose-100/80 dark:bg-rose-500/15 border-rose-200/80 dark:border-rose-400/20'
+                }`}
+              >
+                <p
+                  className={`text-[11px] font-medium ${
+                    opStatus.active
+                      ? 'text-emerald-800 dark:text-emerald-300'
+                      : 'text-rose-800 dark:text-rose-300'
+                  }`}
+                >
+                  Hari
+                </p>
                 <p
                   className={`mt-1 text-xs font-bold truncate ${
                     opStatus.active
-                      ? 'text-emerald-700 dark:text-emerald-400'
-                      : 'text-red-700 dark:text-red-400'
+                      ? 'text-emerald-900 dark:text-emerald-200'
+                      : 'text-rose-700 dark:text-rose-300'
                   }`}
                 >
                   {opStatus.active ? 'Efektif' : 'Libur'}
                 </p>
-                <p className="mt-0.5 text-[10px] text-neutral-500 dark:text-slate-400 truncate" title={opStatus.reason}>
+                <p
+                  className={`mt-0.5 text-[10px] truncate font-medium ${
+                    opStatus.active
+                      ? 'text-emerald-700 dark:text-emerald-300/80'
+                      : 'text-rose-600 dark:text-rose-300/80'
+                  }`}
+                  title={opStatus.reason}
+                >
                   {opStatus.isHoliday ? 'Agenda' : opStatus.isWeekend ? 'Akhir pekan' : 'Sekolah'}
                 </p>
               </div>
@@ -280,13 +301,13 @@ export function DashboardView({
           </div>
         </div>
 
-        {/* Column 2: 2x2 KPI Bento Grid with iconic Coral Highlight Card */}
-        <div className="xl:col-span-4 bg-white dark:bg-[#151A21] border border-neutral-200/80 dark:border-white/10 rounded-[24px] p-4 grid grid-cols-2 gap-3.5 shadow-[0_2px_12px_-4px_rgba(15,23,42,0.05)]">
-          {/* Hero Coral Card */}
-          <div className="rounded-[20px] p-5 bg-gradient-to-br from-[#F47346] to-[#E54D1F] text-white flex flex-col justify-between min-h-[144px]">
+        {/* Column 2: 2x2 Vibrant Colorful KPI Bento Grid */}
+        <div className="xl:col-span-4 bg-white dark:bg-[#151A21] border border-neutral-200/80 dark:border-white/10 rounded-[24px] p-4 grid grid-cols-2 gap-3.5 shadow-[0_4px_18px_-6px_rgba(15,23,42,0.08)]">
+          {/* Total Siswa — Coral Orange Gradient */}
+          <div className="rounded-[20px] p-5 bg-gradient-to-br from-[#FF7849] via-[#F2542D] to-[#D93F1E] text-white flex flex-col justify-between min-h-[144px] shadow-[0_10px_22px_-10px_rgba(242,84,45,0.65)]">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-medium text-white/90">Total Siswa</span>
-              <span className="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center shrink-0">
+              <span className="text-xs font-semibold text-white/95">Total Siswa</span>
+              <span className="w-8 h-8 rounded-full bg-white/25 flex items-center justify-center shrink-0">
                 <Users className="w-4 h-4 text-white" />
               </span>
             </div>
@@ -294,81 +315,81 @@ export function DashboardView({
               <p className="font-mono text-3xl sm:text-4xl font-bold tabular-nums leading-none">
                 {stats.total}
               </p>
-              <p className="mt-2 text-[11px] text-white/85">
+              <p className="mt-2 text-[11px] font-medium text-white/90">
                 {histogramData.length} kelas aktif
               </p>
             </div>
           </div>
 
-          {/* Tepat Waktu */}
-          <div className="rounded-[20px] p-5 bg-[#F7F8FA] dark:bg-white/5 flex flex-col justify-between min-h-[144px]">
+          {/* Tepat Waktu — Emerald Teal Gradient */}
+          <div className="rounded-[20px] p-5 bg-gradient-to-br from-[#2DD4BF] via-[#10B981] to-[#047857] text-white flex flex-col justify-between min-h-[144px] shadow-[0_10px_22px_-10px_rgba(16,185,129,0.6)]">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-medium text-neutral-600 dark:text-slate-300">Tepat Waktu</span>
-              <span className="w-8 h-8 rounded-full bg-white dark:bg-white/10 flex items-center justify-center shrink-0 text-emerald-700 dark:text-emerald-400 border border-neutral-200/70 dark:border-white/10">
+              <span className="text-xs font-semibold text-white/95">Tepat Waktu</span>
+              <span className="w-8 h-8 rounded-full bg-white/25 flex items-center justify-center shrink-0 text-white">
                 <CheckCircle2 className="w-4 h-4" />
               </span>
             </div>
             <div>
-              <p className="font-mono text-3xl sm:text-4xl font-bold text-[#1A1D21] dark:text-white tabular-nums leading-none">
+              <p className="font-mono text-3xl sm:text-4xl font-bold text-white tabular-nums leading-none">
                 {stats.onTime}
               </p>
-              <p className="mt-2 text-[11px] text-emerald-700 dark:text-emerald-400 font-medium">
+              <p className="mt-2 text-[11px] text-white/90 font-medium">
                 Sebelum {settings.entryDeadline}
               </p>
             </div>
           </div>
 
-          {/* Terlambat */}
-          <div className="rounded-[20px] p-5 bg-[#F7F8FA] dark:bg-white/5 flex flex-col justify-between min-h-[144px]">
+          {/* Terlambat — Amber Gold Gradient */}
+          <div className="rounded-[20px] p-5 bg-gradient-to-br from-[#FBBF24] via-[#F59E0B] to-[#D97706] text-white flex flex-col justify-between min-h-[144px] shadow-[0_10px_22px_-10px_rgba(245,158,11,0.6)]">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-medium text-neutral-600 dark:text-slate-300">Terlambat</span>
-              <span className="w-8 h-8 rounded-full bg-white dark:bg-white/10 flex items-center justify-center shrink-0 text-[#EE5D2B] border border-neutral-200/70 dark:border-white/10">
+              <span className="text-xs font-semibold text-white/95">Terlambat</span>
+              <span className="w-8 h-8 rounded-full bg-white/25 flex items-center justify-center shrink-0 text-white">
                 <Clock className="w-4 h-4" />
               </span>
             </div>
             <div>
-              <p className="font-mono text-3xl sm:text-4xl font-bold text-[#1A1D21] dark:text-white tabular-nums leading-none">
+              <p className="font-mono text-3xl sm:text-4xl font-bold text-white tabular-nums leading-none">
                 {stats.late}
               </p>
-              <p className="mt-2 text-[11px] text-amber-700 dark:text-amber-400 font-medium">
+              <p className="mt-2 text-[11px] text-white/95 font-medium">
                 Lewat {settings.entryDeadline}
               </p>
             </div>
           </div>
 
-          {/* Tidak Absen */}
-          <div className="rounded-[20px] p-5 bg-[#F7F8FA] dark:bg-white/5 flex flex-col justify-between min-h-[144px]">
+          {/* Tidak Absen — Rose Magenta Gradient */}
+          <div className="rounded-[20px] p-5 bg-gradient-to-br from-[#FB7185] via-[#F43F5E] to-[#BE123C] text-white flex flex-col justify-between min-h-[144px] shadow-[0_10px_22px_-10px_rgba(225,29,72,0.6)]">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-medium text-neutral-600 dark:text-slate-300">Tidak Absen</span>
-              <span className="w-8 h-8 rounded-full bg-white dark:bg-white/10 flex items-center justify-center shrink-0 text-red-600 dark:text-red-400 border border-neutral-200/70 dark:border-white/10">
+              <span className="text-xs font-semibold text-white/95">Tidak Absen</span>
+              <span className="w-8 h-8 rounded-full bg-white/25 flex items-center justify-center shrink-0 text-white">
                 <UserX className="w-4 h-4" />
               </span>
             </div>
             <div>
-              <p className="font-mono text-3xl sm:text-4xl font-bold text-[#1A1D21] dark:text-white tabular-nums leading-none">
+              <p className="font-mono text-3xl sm:text-4xl font-bold text-white tabular-nums leading-none">
                 {stats.absent}
               </p>
-              <p className="mt-2 text-[11px] text-red-600 dark:text-red-400 font-medium">
+              <p className="mt-2 text-[11px] text-white/95 font-medium">
                 {stats.pctPresent}% hadir hari ini
               </p>
             </div>
           </div>
         </div>
 
-        {/* Column 3: Histogram Kehadiran per Kelas (Reference striped stacked bars) */}
-        <div className="xl:col-span-4 bg-white dark:bg-[#151A21] border border-neutral-200/80 dark:border-white/10 rounded-[24px] p-6 flex flex-col justify-between shadow-[0_2px_12px_-4px_rgba(15,23,42,0.05)]">
+        {/* Column 3: Histogram Kehadiran per Kelas */}
+        <div className="xl:col-span-4 bg-gradient-to-br from-white via-[#F9F6FF] to-[#F1EBFF] dark:from-[#151A21] dark:via-[#1B172B] dark:to-[#1E1933] border border-violet-200/80 dark:border-violet-400/20 rounded-[24px] p-6 flex flex-col justify-between shadow-[0_6px_20px_-8px_rgba(124,58,237,0.14)]">
           <div className="flex items-start justify-between gap-3 mb-3">
             <div>
-              <h3 className="text-base font-bold text-[#1A1D21] dark:text-white">
+              <h3 className="text-base font-bold text-violet-950 dark:text-white">
                 Histogram per Kelas
               </h3>
-              <p className="text-xs text-neutral-500 dark:text-slate-400 mt-0.5">
+              <p className="text-xs text-violet-700/80 dark:text-violet-300/80 mt-0.5">
                 Tepat waktu, terlambat & belum absen
               </p>
             </div>
-            <div className="flex items-center gap-3 text-[11px] text-neutral-600 dark:text-slate-300 shrink-0">
+            <div className="flex items-center gap-3 text-[11px] text-slate-700 dark:text-slate-300 shrink-0 font-medium">
               <span className="inline-flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-sm bg-[#1A1D21] dark:bg-slate-200" />
+                <span className="w-2.5 h-2.5 rounded-sm bg-[#10B981]" />
                 Hadir
               </span>
               <span className="inline-flex items-center gap-1.5">
@@ -379,16 +400,16 @@ export function DashboardView({
           </div>
 
           {histogramData.length === 0 ? (
-            <div className="flex-1 flex flex-col items-center justify-center text-center py-8 px-4 rounded-2xl bg-[#F7F8FA] dark:bg-white/5 border border-dashed border-neutral-300 dark:border-white/15">
-              <p className="text-sm font-semibold text-[#1A1D21] dark:text-white">Belum ada data kelas</p>
-              <p className="text-xs text-neutral-500 dark:text-slate-400 mt-1">
+            <div className="flex-1 flex flex-col items-center justify-center text-center py-8 px-4 rounded-2xl bg-white/75 dark:bg-white/5 border border-dashed border-violet-300 dark:border-violet-400/30">
+              <p className="text-sm font-semibold text-violet-950 dark:text-white">Belum ada data kelas</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
                 Tambahkan siswa agar grafik kehadiran muncul otomatis.
               </p>
               {userRole === 'admin' && (
                 <button
                   type="button"
                   onClick={() => onNavigate('students')}
-                  className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-[#EE5D2B] hover:underline cursor-pointer"
+                  className="mt-3 inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full text-xs font-semibold text-white bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:from-violet-700 hover:to-fuchsia-700 shadow-sm cursor-pointer"
                 >
                   Buka Database Siswa
                   <ArrowUpRight className="w-3.5 h-3.5" />
@@ -447,7 +468,7 @@ export function DashboardView({
                     dataKey="tepatWaktu"
                     name="Tepat Waktu"
                     stackId="a"
-                    fill="#1A1D21"
+                    fill="#10B981"
                     radius={[6, 6, 6, 6]}
                   />
                   <Bar
@@ -468,34 +489,34 @@ export function DashboardView({
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-stretch">
         {/* Left Stack */}
         <div className="xl:col-span-4 flex flex-col gap-5">
-          {/* Progress Meter Card (like Monthly Spending Limit) */}
-          <div className="bg-white dark:bg-[#151A21] border border-neutral-200/80 dark:border-white/10 rounded-[24px] p-6 shadow-[0_2px_12px_-4px_rgba(15,23,42,0.05)]">
+          {/* Progress Meter Card */}
+          <div className="bg-gradient-to-br from-white via-[#F0FDF9] to-[#E6FAF4] dark:from-[#151A21] dark:via-[#112420] dark:to-[#0F2A26] border border-emerald-200/80 dark:border-emerald-400/20 rounded-[24px] p-6 shadow-[0_6px_20px_-8px_rgba(16,185,129,0.16)]">
             <div className="flex items-center justify-between gap-2 mb-4">
-              <h3 className="text-sm font-bold text-[#1A1D21] dark:text-white">
+              <h3 className="text-sm font-bold text-emerald-950 dark:text-white">
                 Capaian Kehadiran Hari Ini
               </h3>
-              <span className="font-mono text-sm font-bold text-[#EE5D2B] tabular-nums">
+              <span className="font-mono text-sm font-bold text-emerald-700 dark:text-emerald-300 tabular-nums">
                 {stats.pctPresent}%
               </span>
             </div>
-            <div className="h-3.5 w-full rounded-full bg-neutral-100 dark:bg-white/10 striped-track overflow-hidden">
+            <div className="h-3.5 w-full rounded-full bg-emerald-100/80 dark:bg-white/10 striped-track overflow-hidden">
               <div
-                className="h-full rounded-full bg-gradient-to-r from-[#EE5D2B] to-[#F47346] transition-all duration-300"
+                className="h-full rounded-full bg-gradient-to-r from-[#10B981] via-[#06B6D4] to-[#2563EB] transition-all duration-300"
                 style={{ width: `${Math.min(100, stats.pctPresent)}%` }}
               />
             </div>
-            <div className="mt-3 flex items-center justify-between text-xs text-neutral-500 dark:text-slate-400">
+            <div className="mt-3 flex items-center justify-between text-xs text-slate-600 dark:text-slate-300">
               <span>
-                <strong className="font-mono text-[#1A1D21] dark:text-white tabular-nums">{stats.present}</strong> hadir dari target
+                <strong className="font-mono text-emerald-900 dark:text-emerald-200 tabular-nums">{stats.present}</strong> hadir dari target
               </span>
-              <span className="font-mono font-semibold text-[#1A1D21] dark:text-white tabular-nums">
+              <span className="font-mono font-semibold text-emerald-900 dark:text-emerald-200 tabular-nums">
                 {stats.total} siswa
               </span>
             </div>
           </div>
 
-          {/* Dual Institutional Identity Cards (like My Cards) */}
-          <div className="flex-1 bg-white dark:bg-[#151A21] border border-neutral-200/80 dark:border-white/10 rounded-[24px] p-6 shadow-[0_2px_12px_-4px_rgba(15,23,42,0.05)]">
+          {/* Dual Institutional Identity Cards */}
+          <div className="flex-1 bg-white dark:bg-[#151A21] border border-neutral-200/80 dark:border-white/10 rounded-[24px] p-6 shadow-[0_4px_18px_-6px_rgba(15,23,42,0.08)]">
             <div className="flex items-center justify-between gap-2 mb-4">
               <h3 className="text-sm font-bold text-[#1A1D21] dark:text-white">
                 Identitas & Petugas
@@ -504,7 +525,7 @@ export function DashboardView({
                 <button
                   type="button"
                   onClick={() => onNavigate('settings')}
-                  className="text-xs font-semibold text-neutral-600 dark:text-slate-300 hover:text-[#1A1D21] dark:hover:text-white bg-[#F2F3F5] dark:bg-white/10 px-3 py-1 rounded-full cursor-pointer"
+                  className="text-xs font-semibold text-indigo-700 dark:text-indigo-200 hover:bg-indigo-100 dark:hover:bg-indigo-500/30 bg-indigo-50 dark:bg-indigo-500/20 border border-indigo-200/80 dark:border-indigo-400/25 px-3 py-1 rounded-full cursor-pointer transition-colors"
                 >
                   Atur
                 </button>
@@ -512,44 +533,44 @@ export function DashboardView({
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {/* Dark Card: School Profile */}
-              <div className="rounded-[18px] bg-[#1A1D21] text-white p-4 flex flex-col justify-between min-h-[136px]">
+              {/* Royal Blue-Indigo Card: School Profile */}
+              <div className="rounded-[18px] bg-gradient-to-br from-[#1E3A8A] via-[#2563EB] to-[#4338CA] text-white p-4 flex flex-col justify-between min-h-[136px] shadow-[0_10px_20px_-10px_rgba(37,99,235,0.65)]">
                 <div className="flex items-center justify-between gap-2">
                   <SchoolCrest src={settings.schoolLogoUrl} sizeClass="w-8 h-8" />
-                  <span className="text-[10px] font-medium text-white/75">
+                  <span className="text-[10px] font-medium text-white/85">
                     {settings.statusAccreditation}
                   </span>
                 </div>
                 <div>
-                  <p className="text-[11px] text-white/60">NPSN {settings.npsn}</p>
+                  <p className="text-[11px] text-white/75">NPSN {settings.npsn}</p>
                   <p className="text-xs font-bold leading-snug mt-0.5 line-clamp-2">
                     {settings.schoolName}
                   </p>
                 </div>
               </div>
 
-              {/* Coral Card: Admin / Petugas Profile */}
-              <div className="rounded-[18px] bg-gradient-to-br from-[#F47346] to-[#E54D1F] text-white p-4 flex flex-col justify-between min-h-[136px]">
+              {/* Sunset Coral-Pink Card: Admin / Petugas Profile */}
+              <div className="rounded-[18px] bg-gradient-to-br from-[#F97316] via-[#EC4899] to-[#BE185D] text-white p-4 flex flex-col justify-between min-h-[136px] shadow-[0_10px_20px_-10px_rgba(236,72,153,0.6)]">
                 <div className="flex items-center justify-between gap-2">
                   {resolvedAdminPhoto ? (
                     <img
                       src={resolvedAdminPhoto}
                       alt={displayAdminName}
                       referrerPolicy="no-referrer"
-                      className="w-8 h-8 rounded-full object-cover ring-2 ring-white/40"
+                      className="w-8 h-8 rounded-full object-cover ring-2 ring-white/50"
                     />
                   ) : (
                     <div className="w-8 h-8 rounded-full bg-white/25 text-white font-bold text-xs flex items-center justify-center">
                       {displayAdminName.slice(0, 2).toUpperCase()}
                     </div>
                   )}
-                  <span className="text-[10px] font-semibold text-white/90">
+                  <span className="text-[10px] font-semibold text-white/95">
                     {userRole === 'admin' ? 'Admin' : 'Piket'}
                   </span>
                 </div>
                 <div className="min-w-0">
                   <p className="text-xs font-bold truncate">{displayAdminName}</p>
-                  <p className="text-[10px] text-white/80 truncate mt-0.5">{userEmail}</p>
+                  <p className="text-[10px] text-white/85 truncate mt-0.5">{userEmail}</p>
                 </div>
               </div>
             </div>
@@ -594,7 +615,7 @@ export function DashboardView({
           <div className="overflow-x-auto flex-1">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="bg-[#F7F8FA] dark:bg-white/5 text-xs font-medium text-neutral-500 dark:text-slate-400">
+                <tr className="bg-gradient-to-r from-indigo-50 via-sky-50 to-emerald-50 dark:from-indigo-500/15 dark:via-sky-500/10 dark:to-emerald-500/15 text-xs font-semibold text-indigo-900 dark:text-slate-200">
                   <th className="py-3 px-4 rounded-l-xl whitespace-nowrap">NIS</th>
                   <th className="py-3 px-4 whitespace-nowrap">Nama Siswa</th>
                   <th className="py-3 px-4 whitespace-nowrap">Kelas</th>
