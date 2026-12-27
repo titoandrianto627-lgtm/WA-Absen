@@ -84,6 +84,8 @@ export function StudentsView({ settings, students, studentContacts }: StudentsVi
 
   const [importRows, setImportRows] = useState<ParsedImportRow[] | null>(null);
   const [importing, setImporting] = useState(false);
+  const [importProgress, setImportProgress] = useState<string | null>(null);
+  const [importError, setImportError] = useState<string | null>(null);
   const [toast, setToast] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -266,7 +268,7 @@ export function StudentsView({ settings, students, studentContacts }: StudentsVi
       const existingSet = new Set(students.map((s) => s.nis));
       const seenInFile = new Set<string>();
 
-      const parsed: ParsedImportRow[] = rawRows.slice(0, 500).map((row) => {
+      const parsed: ParsedImportRow[] = rawRows.slice(0, 1000).map((row) => {
         const getCol = (...keys: string[]) => {
           for (const k of Object.keys(row)) {
             const norm = k.toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -279,10 +281,21 @@ export function StudentsView({ settings, students, studentContacts }: StudentsVi
         const nis = sanitizeNis(rawNis);
         const name = getCol('nama', 'namasiswa', 'namalengkap', 'name').slice(0, 120);
         const className = getCol('kelas', 'class', 'rombel').slice(0, 40);
-        const parentName = getCol('namaorangtua', 'orangtua', 'wali').slice(0, 120);
-        const parentPhone = getCol('nowhatsapporangtua', 'nowa', 'nohp', 'telepon', 'whatsapp', 'phone')
+        const rawParentName = getCol('namaorangtua', 'orangtua', 'wali').slice(0, 120);
+        const parentName = /^[-–—]+$/.test(rawParentName) ? '' : rawParentName;
+        const rawParentPhone = getCol(
+          'nowhatsapporangtua',
+          'nowa',
+          'nowaortu',
+          'nohp',
+          'telepon',
+          'whatsapp',
+          'phone'
+        )
           .replace(/[^0-9+\-\s]/g, '')
+          .trim()
           .slice(0, 24);
+        const parentPhone = /^[-–—\s]+$/.test(rawParentPhone) ? '' : rawParentPhone;
 
         let issue: string | undefined;
         if (nis.length < 2) issue = 'NIS tidak valid';
@@ -299,6 +312,8 @@ export function StudentsView({ settings, students, studentContacts }: StudentsVi
         showToast('err', 'Tidak ada baris data yang ditemukan pada file.');
         return;
       }
+      setImportError(null);
+      setImportProgress(null);
       setImportRows(parsed);
     } catch {
       showToast('err', 'Gagal membaca file Excel. Pastikan format .xlsx, .xls, atau .csv valid.');
@@ -315,11 +330,15 @@ export function StudentsView({ settings, students, studentContacts }: StudentsVi
     }
 
     setImporting(true);
+    setImportError(null);
+    let savedStudents = 0;
+    let savedContacts = 0;
     try {
-      const chunkSize = 150;
-      for (let i = 0; i < validRows.length; i += chunkSize) {
+      // Pass 1: Commit students documents FIRST so Firestore rules exists(students/{nis}) sees them
+      const studentChunkSize = 200;
+      for (let i = 0; i < validRows.length; i += studentChunkSize) {
         const batch = writeBatch(db);
-        const slice = validRows.slice(i, i + chunkSize);
+        const slice = validRows.slice(i, i + studentChunkSize);
         for (const r of slice) {
           batch.set(doc(db, 'students', r.nis), {
             nis: r.nis,
@@ -331,6 +350,20 @@ export function StudentsView({ settings, students, studentContacts }: StudentsVi
             createdAt: serverTimestamp(),
             updatedAt: serverTimestamp(),
           });
+        }
+        await batch.commit();
+        savedStudents += slice.length;
+        setImportProgress(`Menyimpan data siswa (${savedStudents}/${validRows.length})...`);
+      }
+
+      // Pass 2: Commit non-empty parent contacts in chunks of 10 to stay strictly under
+      // Firestore Security Rules' 20 document-lookup cap per batch write.
+      const rowsWithContacts = validRows.filter((r) => r.parentPhone || r.parentName);
+      const contactChunkSize = 10;
+      for (let i = 0; i < rowsWithContacts.length; i += contactChunkSize) {
+        const batch = writeBatch(db);
+        const slice = rowsWithContacts.slice(i, i + contactChunkSize);
+        for (const r of slice) {
           batch.set(doc(db, 'studentContacts', r.nis), {
             nis: r.nis,
             parentName: r.parentName,
@@ -340,13 +373,29 @@ export function StudentsView({ settings, students, studentContacts }: StudentsVi
           });
         }
         await batch.commit();
+        savedContacts += slice.length;
+        setImportProgress(`Menyimpan kontak WA (${savedContacts}/${rowsWithContacts.length})...`);
       }
+
       setImportRows(null);
-      showToast('ok', `${validRows.length} siswa berhasil diimpor dengan QR Code otomatis.`);
+      setImportProgress(null);
+      showToast(
+        'ok',
+        `${savedStudents} siswa berhasil diimpor dengan QR Code otomatis${
+          savedContacts > 0 ? ` (${savedContacts} kontak WA ikut tersimpan)` : ''
+        }.`
+      );
     } catch (error) {
-      handleFirestoreError(error, OperationType.WRITE, 'students');
+      const msg = error instanceof Error ? error.message : 'Terjadi kesalahan saat menyimpan ke database.';
+      setImportError(
+        savedStudents > 0
+          ? `${savedStudents} siswa sudah tersimpan, namun sebagian kontak WA gagal disimpan (${msg}).`
+          : `Gagal menyimpan impor siswa: ${msg}`
+      );
+      showToast('err', 'Impor siswa gagal disimpan. Lihat detail di jendela pratinjau.');
     } finally {
       setImporting(false);
+      setImportProgress(null);
     }
   };
 
@@ -355,20 +404,34 @@ export function StudentsView({ settings, students, studentContacts }: StudentsVi
     if (!user) return;
     setSaving(true);
     try {
-      const batch = writeBatch(db);
-      for (const s of SAMPLE_SEED_STUDENTS) {
-        if (!students.some((ex) => ex.nis === s.nis)) {
-          batch.set(doc(db, 'students', s.nis), {
-            nis: s.nis,
-            name: s.name,
-            className: s.className,
-            qrPayload: `SAPAMAJA:${s.nis}`,
-            active: true,
-            createdBy: user.uid,
-            createdAt: serverTimestamp(),
-            updatedAt: serverTimestamp(),
-          });
-          batch.set(doc(db, 'studentContacts', s.nis), {
+      const toAdd = SAMPLE_SEED_STUDENTS.filter((s) => !students.some((ex) => ex.nis === s.nis));
+      if (toAdd.length === 0) {
+        showToast('ok', 'Semua data contoh sudah ada di database.');
+        return;
+      }
+
+      // Pass 1: Commit students first
+      const studentBatch = writeBatch(db);
+      for (const s of toAdd) {
+        studentBatch.set(doc(db, 'students', s.nis), {
+          nis: s.nis,
+          name: s.name,
+          className: s.className,
+          qrPayload: `SAPAMAJA:${s.nis}`,
+          active: true,
+          createdBy: user.uid,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+      }
+      await studentBatch.commit();
+
+      // Pass 2: Commit parent contacts after students exist (chunks of 10)
+      for (let i = 0; i < toAdd.length; i += 10) {
+        const contactBatch = writeBatch(db);
+        const slice = toAdd.slice(i, i + 10);
+        for (const s of slice) {
+          contactBatch.set(doc(db, 'studentContacts', s.nis), {
             nis: s.nis,
             parentName: s.parentName,
             parentPhone: s.parentPhone,
@@ -376,9 +439,9 @@ export function StudentsView({ settings, students, studentContacts }: StudentsVi
             updatedAt: serverTimestamp(),
           });
         }
+        await contactBatch.commit();
       }
-      await batch.commit();
-      showToast('ok', 'Data contoh (10 siswa) berhasil dimuat.');
+      showToast('ok', `Data contoh (${toAdd.length} siswa) berhasil dimuat.`);
     } catch (error) {
       handleFirestoreError(error, OperationType.WRITE, 'students');
     } finally {
@@ -875,22 +938,38 @@ export function StudentsView({ settings, students, studentContacts }: StudentsVi
                 </tbody>
               </table>
             </div>
-            <div className="flex items-center justify-end gap-2 px-6 py-4 bg-slate-50 border-t border-slate-200">
-              <button
-                type="button"
-                onClick={() => setImportRows(null)}
-                className="px-4 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-lg cursor-pointer"
-              >
-                Batal
-              </button>
-              <button
-                type="button"
-                onClick={() => void commitImport()}
-                disabled={importing || importRows.filter((r) => !r.issue).length === 0}
-                className="px-4 py-2 text-xs font-semibold text-white bg-[#0F2942] hover:bg-[#163A5C] rounded-lg cursor-pointer disabled:opacity-50"
-              >
-                {importing ? 'Mengimpor...' : `Impor ${importRows.filter((r) => !r.issue).length} Siswa`}
-              </button>
+            <div className="flex flex-wrap items-center justify-between gap-2 px-6 py-4 bg-slate-50 border-t border-slate-200">
+              <div className="flex-1 min-w-[200px]">
+                {importError && (
+                  <p className="text-xs font-medium text-red-700 leading-snug">{importError}</p>
+                )}
+                {!importError && importProgress && (
+                  <p className="text-xs font-medium text-[#0F2942]">{importProgress}</p>
+                )}
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={importing}
+                  onClick={() => {
+                    setImportError(null);
+                    setImportRows(null);
+                  }}
+                  className="px-4 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-lg cursor-pointer disabled:opacity-50"
+                >
+                  Batal
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void commitImport()}
+                  disabled={importing || importRows.filter((r) => !r.issue).length === 0}
+                  className="px-4 py-2 text-xs font-semibold text-white bg-[#0F2942] hover:bg-[#163A5C] rounded-lg cursor-pointer disabled:opacity-50"
+                >
+                  {importing
+                    ? importProgress || 'Mengimpor...'
+                    : `Impor ${importRows.filter((r) => !r.issue).length} Siswa`}
+                </button>
+              </div>
             </div>
           </div>
         </div>
