@@ -23,26 +23,23 @@ export function LoginView({
   const [logoFailed, setLogoFailed] = useState(false);
 
   return (
-    <div className="min-h-screen w-full bg-black flex items-center justify-center p-4 sm:p-8 lg:p-12 overflow-hidden relative">
-      {/* Centered Floating Dark Card */}
-      <div className="relative z-10 w-full max-w-[1040px] rounded-[28px] sm:rounded-[34px] bg-[#080B0F] p-3 sm:p-5 lg:p-6 shadow-[0_32px_80px_-20px_rgba(0,0,0,0.9)] ring-1 ring-white/15">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-stretch">
-          {/* Left Inset Rounded Visual Panel */}
-          <div className="relative hidden lg:flex lg:col-span-6 rounded-[22px] overflow-hidden min-h-[540px] flex-col justify-end bg-[#0F2942]">
-            {!campusFailed && (
-              <img
-                src={LOGIN_CAMPUS_URL}
-                alt="SMA Negeri 1 Majalaya Karawang"
-                referrerPolicy="no-referrer"
-                onError={() => setCampusFailed(true)}
-                className="absolute inset-0 w-full h-full object-cover"
-              />
-            )}
-            <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/35 to-black/10" />
+    <div className="min-h-screen w-full bg-[#080B0F] grid grid-cols-1 lg:grid-cols-12">
+      {/* Left Full-Bleed Visual Panel */}
+      <div className="relative hidden lg:flex lg:col-span-6 min-h-screen overflow-hidden flex-col justify-end bg-[#0F2942]">
+        {!campusFailed && (
+          <img
+            src={LOGIN_CAMPUS_URL}
+            alt="SMA Negeri 1 Majalaya Karawang"
+            referrerPolicy="no-referrer"
+            onError={() => setCampusFailed(true)}
+            className="absolute inset-0 w-full h-full object-cover"
+          />
+        )}
+        <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/35 to-black/15" />
 
-            <div className="relative z-10 p-7 text-white">
-              <div className="flex items-center gap-2.5 mb-2">
-                <span className="font-display font-bold text-2xl tracking-tight">SAPA MAJA</span>
+        <div className="relative z-10 p-10 xl:p-14 text-white">
+          <div className="flex items-center gap-2.5 mb-2">
+            <span className="font-display font-bold text-3xl tracking-tight">SAPA MAJA</span>
                 <span className="text-[11px] font-semibold border border-white/60 rounded-md px-2 py-0.5 text-white/95">
                   QR
                 </span>
@@ -56,9 +53,9 @@ export function LoginView({
             </div>
           </div>
 
-          {/* Right Dark Authentication Panel */}
-          <div className="lg:col-span-6 flex flex-col justify-center items-center px-5 py-9 sm:px-10 sm:py-12 text-center text-white">
-            <div className="w-full max-w-sm flex flex-col items-center">
+      {/* Right Full-Height Dark Authentication Panel */}
+      <div className="lg:col-span-6 min-h-screen flex flex-col justify-center items-center px-6 py-12 sm:px-12 bg-[#080B0F] text-center text-white">
+        <div className="w-full max-w-sm flex flex-col items-center">
               {/* Official SAPA MAJA Logo */}
               {!logoFailed ? (
                 <div className="w-full max-w-[290px] bg-white rounded-2xl px-3.5 py-2.5 mb-7 shadow-[0_10px_30px_-10px_rgba(255,255,255,0.2)]">
@@ -166,8 +163,6 @@ export function LoginView({
               )}
             </div>
           </div>
-        </div>
-      </div>
     </div>
   );
 }
