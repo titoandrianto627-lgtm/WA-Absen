@@ -116,11 +116,46 @@ function normalizePhoneIndonesia(raw: string): string {
   return digits;
 }
 
+function cleanSecretValue(raw: string | undefined): string {
+  return (raw || '')
+    .trim()
+    .replace(/^["']|["']$/g, '')
+    .replace(/^Bearer\s+/i, '')
+    .trim();
+}
+
+function formatMetaErrorMessage(status: number, rawBody: string): string {
+  try {
+    const parsed = JSON.parse(rawBody) as {
+      error?: { code?: number; message?: string; error_subcode?: number };
+    };
+    const code = parsed.error?.code;
+    if (code === 190) {
+      return 'Token Meta (WA_API_TOKEN) kedaluwarsa atau tidak valid (Error 190). Buat token baru di Meta (disarankan System User Token permanen) lalu perbarui di Secrets.';
+    }
+    if (code === 131030) {
+      return 'Nomor WhatsApp tujuan belum terdaftar di daftar nomor uji coba Meta (Error 131030). Tambahkan nomor orang tua di WhatsApp → API Setup.';
+    }
+    if (code === 131047) {
+      return 'Di luar jendela pesan 24 jam Meta (Error 131047). Diperlukan Message Template resmi Meta yang sudah disetujui.';
+    }
+    if (code === 100) {
+      return 'Parameter Meta tidak valid (Error 100). Pastikan WA_PHONE_NUMBER_ID adalah Phone Number ID (bukan ID Akun WABA).';
+    }
+    if (parsed.error?.message) {
+      return `HTTP ${status} (Meta #${code ?? '-'}): ${parsed.error.message.slice(0, 140)}`;
+    }
+  } catch {
+    // Fallback to raw body below
+  }
+  return `HTTP ${status}: ${rawBody.slice(0, 180) || 'Gagal menghubungi gateway WhatsApp.'}`;
+}
+
 function getWhatsAppConfigStatus() {
-  const provider = (process.env.WA_PROVIDER || '').trim().toLowerCase();
-  const apiUrl = (process.env.WA_API_URL || '').trim();
-  const apiToken = (process.env.WA_API_TOKEN || '').trim();
-  const phoneNumberId = (process.env.WA_PHONE_NUMBER_ID || '').trim();
+  const provider = cleanSecretValue(process.env.WA_PROVIDER).toLowerCase();
+  const apiUrl = cleanSecretValue(process.env.WA_API_URL);
+  const apiToken = cleanSecretValue(process.env.WA_API_TOKEN);
+  const phoneNumberId = cleanSecretValue(process.env.WA_PHONE_NUMBER_ID);
 
   const hasToken = apiToken.length > 0;
   const hasPhoneNumberId = phoneNumberId.length > 0;
@@ -210,9 +245,9 @@ async function createServer() {
     }
 
     const provider = statusInfo.provider;
-    const apiToken = (process.env.WA_API_TOKEN || '').trim();
-    const apiUrl = (process.env.WA_API_URL || '').trim();
-    const phoneNumberId = (process.env.WA_PHONE_NUMBER_ID || '').trim();
+    const apiToken = cleanSecretValue(process.env.WA_API_TOKEN);
+    const apiUrl = cleanSecretValue(process.env.WA_API_URL);
+    const phoneNumberId = cleanSecretValue(process.env.WA_PHONE_NUMBER_ID);
 
     try {
       let response: globalThis.Response;
@@ -274,11 +309,15 @@ async function createServer() {
 
       if (!response.ok) {
         const errText = await response.text().catch(() => '');
+        const friendlyError =
+          provider === 'meta_cloud'
+            ? formatMetaErrorMessage(response.status, errText)
+            : `HTTP ${response.status}: ${errText.slice(0, 180) || 'Gagal menghubungi gateway WhatsApp.'}`;
         res.status(502).json({
           ok: false,
           deliveryStatus: 'gagal',
           provider,
-          errorMessage: `HTTP ${response.status}: ${errText.slice(0, 180) || 'Gagal menghubungi gateway WhatsApp.'}`,
+          errorMessage: friendlyError,
         });
         return;
       }
