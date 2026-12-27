@@ -20,12 +20,25 @@ export async function fetchWhatsAppServerStatus(): Promise<WhatsAppServerStatus>
       note: 'Silakan masuk terlebih dahulu.',
     };
   }
-  const token = await user.getIdToken();
-  const res = await fetch('/api/whatsapp/status', {
+  let token = await user.getIdToken();
+  let res = await fetch('/api/whatsapp/status', {
     headers: { Authorization: `Bearer ${token}` },
   });
+  if (res.status === 401) {
+    token = await user.getIdToken(true);
+    res = await fetch('/api/whatsapp/status', {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+  }
   if (!res.ok) {
-    throw new Error('Gagal memeriksa status gateway WhatsApp server.');
+    let detail = '';
+    try {
+      const errJson = (await res.json()) as { error?: string };
+      detail = errJson.error || '';
+    } catch {
+      detail = '';
+    }
+    throw new Error(detail ? `HTTP ${res.status}: ${detail}` : `HTTP ${res.status}: Gagal memeriksa status gateway server.`);
   }
   const data = (await res.json()) as WhatsAppServerStatus & { ok: boolean };
   return {
@@ -77,8 +90,8 @@ export async function sendAndLogWhatsApp(params: {
     provider = 'simulasi_lokal';
   } else {
     try {
-      const token = await user.getIdToken();
-      const res = await fetch('/api/whatsapp/send', {
+      let token = await user.getIdToken();
+      let res = await fetch('/api/whatsapp/send', {
         method: 'POST',
         headers: {
           Authorization: `Bearer ${token}`,
@@ -90,6 +103,21 @@ export async function sendAndLogWhatsApp(params: {
           mode: params.mode,
         }),
       });
+      if (res.status === 401) {
+        token = await user.getIdToken(true);
+        res = await fetch('/api/whatsapp/send', {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${token}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            phone: params.phone,
+            message: params.message,
+            mode: params.mode,
+          }),
+        });
+      }
       const json = (await res.json()) as {
         ok?: boolean;
         deliveryStatus?: WaDeliveryStatus;

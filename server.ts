@@ -23,7 +23,8 @@ try {
   // Ignore config read error; env var can supply FIREBASE_PROJECT_ID
 }
 
-const FIREBASE_PROJECT_ID = process.env.FIREBASE_PROJECT_ID || configProjectId;
+const ENV_PROJECT_ID = (process.env.FIREBASE_PROJECT_ID || '').trim();
+const FIREBASE_PROJECT_ID = configProjectId || ENV_PROJECT_ID;
 
 // Google Secure Token JWKS endpoint for verifying Firebase ID tokens (no IAM required)
 const FIREBASE_JWKS = createRemoteJWKSet(
@@ -55,6 +56,7 @@ async function requireFirebaseUser(req: AuthenticatedRequest, res: Response, nex
     const { payload } = await jwtVerify(token, FIREBASE_JWKS, {
       issuer: `https://securetoken.google.com/${FIREBASE_PROJECT_ID}`,
       audience: FIREBASE_PROJECT_ID,
+      clockTolerance: 60,
     });
 
     const email = typeof payload.email === 'string' ? payload.email.toLowerCase() : '';
@@ -68,8 +70,16 @@ async function requireFirebaseUser(req: AuthenticatedRequest, res: Response, nex
 
     req.firebaseUser = { uid, email, emailVerified };
     next();
-  } catch {
-    res.status(401).json({ ok: false, error: 'Sesi tidak valid atau telah kedaluwarsa.' });
+  } catch (err) {
+    const code =
+      err && typeof err === 'object' && 'code' in err ? String((err as { code?: unknown }).code || '') : '';
+    const msg =
+      code === 'ERR_JWT_EXPIRED'
+        ? 'Sesi login kedaluwarsa. Muat ulang halaman atau masuk kembali.'
+        : code === 'ERR_JWT_CLAIM_VALIDATION_FAILED'
+          ? 'Konfigurasi proyek Firebase server tidak cocok dengan token login.'
+          : 'Sesi tidak valid atau server gagal memverifikasi token.';
+    res.status(401).json({ ok: false, error: msg });
   }
 }
 

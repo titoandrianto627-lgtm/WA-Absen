@@ -97,14 +97,15 @@ export function WhatsAppView({
     try {
       const s = await fetchWhatsAppServerStatus();
       setServerStatus(s);
-    } catch {
+    } catch (err) {
+      const detail = err instanceof Error ? err.message : '';
       setServerStatus({
         configured: false,
         provider: 'tidak_terjangkau',
         hasToken: false,
         hasPhoneNumberId: false,
         hasValidApiUrl: false,
-        note: 'Tidak dapat menghubungi endpoint status server.',
+        note: detail || 'Tidak dapat menghubungi endpoint status server.',
       });
     } finally {
       setCheckingStatus(false);
