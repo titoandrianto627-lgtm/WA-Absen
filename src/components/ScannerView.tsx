@@ -23,6 +23,7 @@ import {
   DEFAULT_WA_TEMPLATE_PRESENT,
   DEFAULT_WA_TEMPLATE_LATE,
 } from '../lib/utils';
+import { speakIndonesian } from '../lib/soundEffects';
 import { sendAndLogWhatsApp } from '../lib/whatsappService';
 import type {
   AttendanceMethod,
@@ -137,6 +138,7 @@ export function ScannerView({
       const freshOp = getDayOperationalStatus(freshNow.dateKey, holidays);
       if (!freshOp.active) {
         playScanBeep('error');
+        speakIndonesian('Scanner dinonaktifkan hari libur');
         setFeedback({
           type: 'error',
           title: 'Scanner Dinonaktifkan',
@@ -148,6 +150,7 @@ export function ScannerView({
       const nis = extractNisFromQr(rawCode);
       if (!nis) {
         playScanBeep('error');
+        speakIndonesian('Format kode QR tidak valid');
         setFeedback({
           type: 'error',
           title: 'Format QR Code Tidak Valid',
@@ -159,6 +162,7 @@ export function ScannerView({
       const student = studentByNis.get(nis);
       if (!student) {
         playScanBeep('error');
+        speakIndonesian('Data siswa tidak ditemukan');
         setFeedback({
           type: 'error',
           title: 'Siswa Tidak Ditemukan',
@@ -177,6 +181,7 @@ export function ScannerView({
         if (existingSnap.exists()) {
           const existingData = existingSnap.data() as AttendanceRecord;
           playScanBeep('error');
+          speakIndonesian(`Maaf, ${student.name} sudah absen hari ini`);
           setFeedback({
             type: 'duplicate',
             title: 'Sudah Absen Hari Ini',
@@ -251,6 +256,7 @@ export function ScannerView({
 
         if (status === 'terlambat') {
           playScanBeep('late');
+          speakIndonesian(`${student.name}, tercatat terlambat ${lateMinutes} menit`);
           setFeedback({
             type: 'late',
             title: `Terlambat (${lateMinutes} menit)`,
@@ -263,6 +269,7 @@ export function ScannerView({
           });
         } else {
           playScanBeep('ok');
+          speakIndonesian(`Terima kasih, ${student.name}, hadir tepat waktu`);
           setFeedback({
             type: 'success',
             title: 'Hadir Tepat Waktu',
@@ -279,6 +286,7 @@ export function ScannerView({
           handleFirestoreError(error, OperationType.WRITE, `attendance/${recordId}`);
         }
         playScanBeep('error');
+        speakIndonesian('Gagal menyimpan absensi');
         setFeedback({
           type: 'error',
           title: 'Gagal Menyimpan Absensi',

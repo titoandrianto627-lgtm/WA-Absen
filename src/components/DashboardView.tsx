@@ -187,7 +187,7 @@ export function DashboardView({
       {/* TOP BENTO GRID (3 Columns matching reference) */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-stretch">
         {/* Column 1: Clock, Primary Actions & School Mini Cards */}
-        <div className="xl:col-span-4 bg-gradient-to-br from-white via-[#F4F8FF] to-[#EAF2FF] dark:from-[#151A21] dark:via-[#161E2C] dark:to-[#132238] border border-sky-200/80 dark:border-sky-400/20 rounded-[24px] p-6 flex flex-col justify-between gap-5 shadow-[0_6px_20px_-8px_rgba(37,99,235,0.16)]">
+        <div data-tilt="soft" className="xl:col-span-4 bg-gradient-to-br from-white via-[#F4F8FF] to-[#EAF2FF] dark:from-[#151A21] dark:via-[#161E2C] dark:to-[#132238] border border-sky-200/80 dark:border-sky-400/20 rounded-[24px] p-6 flex flex-col justify-between gap-5 shadow-[0_6px_20px_-8px_rgba(37,99,235,0.16)]">
           <div>
             <div className="flex items-center justify-between gap-3">
               <span className="text-xs font-semibold text-sky-700 dark:text-sky-300">
@@ -304,7 +304,7 @@ export function DashboardView({
         {/* Column 2: 2x2 Vibrant Colorful KPI Bento Grid */}
         <div className="xl:col-span-4 bg-white dark:bg-[#151A21] border border-neutral-200/80 dark:border-white/10 rounded-[24px] p-4 grid grid-cols-2 gap-3.5 shadow-[0_4px_18px_-6px_rgba(15,23,42,0.08)]">
           {/* Total Siswa — Coral Orange Gradient */}
-          <div className="rounded-[20px] p-5 bg-gradient-to-br from-[#FF7849] via-[#F2542D] to-[#D93F1E] text-white flex flex-col justify-between min-h-[144px] shadow-[0_10px_22px_-10px_rgba(242,84,45,0.65)]">
+          <div data-tilt="" className="rounded-[20px] p-5 bg-gradient-to-br from-[#FF7849] via-[#F2542D] to-[#D93F1E] text-white flex flex-col justify-between min-h-[144px] shadow-[0_10px_22px_-10px_rgba(242,84,45,0.65)]">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-semibold text-white/95">Total Siswa</span>
               <span className="w-8 h-8 rounded-full bg-white/25 flex items-center justify-center shrink-0">
@@ -322,7 +322,7 @@ export function DashboardView({
           </div>
 
           {/* Tepat Waktu — Emerald Teal Gradient */}
-          <div className="rounded-[20px] p-5 bg-gradient-to-br from-[#2DD4BF] via-[#10B981] to-[#047857] text-white flex flex-col justify-between min-h-[144px] shadow-[0_10px_22px_-10px_rgba(16,185,129,0.6)]">
+          <div data-tilt="" className="rounded-[20px] p-5 bg-gradient-to-br from-[#2DD4BF] via-[#10B981] to-[#047857] text-white flex flex-col justify-between min-h-[144px] shadow-[0_10px_22px_-10px_rgba(16,185,129,0.6)]">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-semibold text-white/95">Tepat Waktu</span>
               <span className="w-8 h-8 rounded-full bg-white/25 flex items-center justify-center shrink-0 text-white">
@@ -340,7 +340,7 @@ export function DashboardView({
           </div>
 
           {/* Terlambat — Amber Gold Gradient */}
-          <div className="rounded-[20px] p-5 bg-gradient-to-br from-[#FBBF24] via-[#F59E0B] to-[#D97706] text-white flex flex-col justify-between min-h-[144px] shadow-[0_10px_22px_-10px_rgba(245,158,11,0.6)]">
+          <div data-tilt="" className="rounded-[20px] p-5 bg-gradient-to-br from-[#FBBF24] via-[#F59E0B] to-[#D97706] text-white flex flex-col justify-between min-h-[144px] shadow-[0_10px_22px_-10px_rgba(245,158,11,0.6)]">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-semibold text-white/95">Terlambat</span>
               <span className="w-8 h-8 rounded-full bg-white/25 flex items-center justify-center shrink-0 text-white">
@@ -358,7 +358,7 @@ export function DashboardView({
           </div>
 
           {/* Tidak Absen — Rose Magenta Gradient */}
-          <div className="rounded-[20px] p-5 bg-gradient-to-br from-[#FB7185] via-[#F43F5E] to-[#BE123C] text-white flex flex-col justify-between min-h-[144px] shadow-[0_10px_22px_-10px_rgba(225,29,72,0.6)]">
+          <div data-tilt="" className="rounded-[20px] p-5 bg-gradient-to-br from-[#FB7185] via-[#F43F5E] to-[#BE123C] text-white flex flex-col justify-between min-h-[144px] shadow-[0_10px_22px_-10px_rgba(225,29,72,0.6)]">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-semibold text-white/95">Tidak Absen</span>
               <span className="w-8 h-8 rounded-full bg-white/25 flex items-center justify-center shrink-0 text-white">
@@ -377,7 +377,7 @@ export function DashboardView({
         </div>
 
         {/* Column 3: Histogram Kehadiran per Kelas */}
-        <div className="xl:col-span-4 bg-gradient-to-br from-white via-[#F9F6FF] to-[#F1EBFF] dark:from-[#151A21] dark:via-[#1B172B] dark:to-[#1E1933] border border-violet-200/80 dark:border-violet-400/20 rounded-[24px] p-6 flex flex-col justify-between shadow-[0_6px_20px_-8px_rgba(124,58,237,0.14)]">
+        <div data-tilt="soft" className="xl:col-span-4 bg-gradient-to-br from-white via-[#F9F6FF] to-[#F1EBFF] dark:from-[#151A21] dark:via-[#1B172B] dark:to-[#1E1933] border border-violet-200/80 dark:border-violet-400/20 rounded-[24px] p-6 flex flex-col justify-between shadow-[0_6px_20px_-8px_rgba(124,58,237,0.14)]">
           <div className="flex items-start justify-between gap-3 mb-3">
             <div>
               <h3 className="text-base font-bold text-violet-950 dark:text-white">
@@ -490,7 +490,7 @@ export function DashboardView({
         {/* Left Stack */}
         <div className="xl:col-span-4 flex flex-col gap-5">
           {/* Progress Meter Card */}
-          <div className="bg-gradient-to-br from-white via-[#F0FDF9] to-[#E6FAF4] dark:from-[#151A21] dark:via-[#112420] dark:to-[#0F2A26] border border-emerald-200/80 dark:border-emerald-400/20 rounded-[24px] p-6 shadow-[0_6px_20px_-8px_rgba(16,185,129,0.16)]">
+          <div data-tilt="soft" className="bg-gradient-to-br from-white via-[#F0FDF9] to-[#E6FAF4] dark:from-[#151A21] dark:via-[#112420] dark:to-[#0F2A26] border border-emerald-200/80 dark:border-emerald-400/20 rounded-[24px] p-6 shadow-[0_6px_20px_-8px_rgba(16,185,129,0.16)]">
             <div className="flex items-center justify-between gap-2 mb-4">
               <h3 className="text-sm font-bold text-emerald-950 dark:text-white">
                 Capaian Kehadiran Hari Ini
@@ -534,7 +534,7 @@ export function DashboardView({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {/* Royal Blue-Indigo Card: School Profile */}
-              <div className="rounded-[18px] bg-gradient-to-br from-[#1E3A8A] via-[#2563EB] to-[#4338CA] text-white p-4 flex flex-col justify-between min-h-[136px] shadow-[0_10px_20px_-10px_rgba(37,99,235,0.65)]">
+              <div data-tilt="" className="rounded-[18px] bg-gradient-to-br from-[#1E3A8A] via-[#2563EB] to-[#4338CA] text-white p-4 flex flex-col justify-between min-h-[136px] shadow-[0_10px_20px_-10px_rgba(37,99,235,0.65)]">
                 <div className="flex items-center justify-between gap-2">
                   <SchoolCrest src={settings.schoolLogoUrl} sizeClass="w-8 h-8" />
                   <span className="text-[10px] font-medium text-white/85">
@@ -550,7 +550,7 @@ export function DashboardView({
               </div>
 
               {/* Sunset Coral-Pink Card: Admin / Petugas Profile */}
-              <div className="rounded-[18px] bg-gradient-to-br from-[#F97316] via-[#EC4899] to-[#BE185D] text-white p-4 flex flex-col justify-between min-h-[136px] shadow-[0_10px_20px_-10px_rgba(236,72,153,0.6)]">
+              <div data-tilt="" className="rounded-[18px] bg-gradient-to-br from-[#F97316] via-[#EC4899] to-[#BE185D] text-white p-4 flex flex-col justify-between min-h-[136px] shadow-[0_10px_20px_-10px_rgba(236,72,153,0.6)]">
                 <div className="flex items-center justify-between gap-2">
                   {resolvedAdminPhoto ? (
                     <img

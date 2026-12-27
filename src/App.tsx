@@ -32,6 +32,8 @@ import {
   X,
   Sun,
   Moon,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
 import {
   auth,
@@ -48,7 +50,9 @@ import {
   isValidSafeHttpsOrLocalAsset,
 } from './lib/utils';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { InteractiveEffects } from './components/InteractiveEffects';
 import { LoginView } from './components/LoginView';
+import { isSoundEnabled, playActionSound, setSoundEnabled } from './lib/soundEffects';
 import { SchoolCrest } from './components/SchoolCrest';
 import { DashboardView } from './components/DashboardView';
 import { ScannerView } from './components/ScannerView';
@@ -103,10 +107,20 @@ function SapaMajaShell() {
   const [activeMenu, setActiveMenu] = useState<MenuId>('dashboard');
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const [darkMode, setDarkMode] = useState(false);
+  const [soundOn, setSoundOn] = useState(() => isSoundEnabled());
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', darkMode);
   }, [darkMode]);
+
+  const handleToggleSound = () => {
+    const next = !soundOn;
+    setSoundEnabled(next);
+    setSoundOn(next);
+    if (next) {
+      playActionSound('success', 'Notifikasi suara aktif');
+    }
+  };
 
   const todayInfo = useMemo(() => getJakartaNowParts(), []);
   const [selectedMonth, setSelectedMonth] = useState(todayInfo.monthKey);
@@ -704,6 +718,15 @@ function SapaMajaShell() {
               <div className="space-y-2 pt-4 border-t border-neutral-200 dark:border-white/10">
                 <button
                   type="button"
+                  data-sound="none"
+                  onClick={handleToggleSound}
+                  className="w-full flex items-center justify-center gap-2 py-2.5 px-3 text-xs font-semibold bg-[#F2F3F5] dark:bg-white/10 rounded-full cursor-pointer"
+                >
+                  {soundOn ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
+                  {soundOn ? 'Suara Aktif' : 'Suara Bisu'}
+                </button>
+                <button
+                  type="button"
                   onClick={() => setDarkMode((v) => !v)}
                   className="w-full flex items-center justify-center gap-2 py-2.5 px-3 text-xs font-semibold bg-[#F2F3F5] dark:bg-white/10 rounded-full cursor-pointer"
                 >
@@ -754,6 +777,20 @@ function SapaMajaShell() {
                 }`}
               >
                 <Moon className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                data-sound="none"
+                onClick={handleToggleSound}
+                title={soundOn ? 'Matikan Suara Aksi' : 'Aktifkan Suara Aksi'}
+                aria-label={soundOn ? 'Matikan Suara Aksi' : 'Aktifkan Suara Aksi'}
+                className={`w-9 h-9 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
+                  soundOn
+                    ? 'text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-500/15'
+                    : 'text-neutral-400 hover:text-[#1A1D21] dark:hover:text-white'
+                }`}
+              >
+                {soundOn ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
               </button>
             </div>
 
@@ -924,6 +961,7 @@ function SapaMajaShell() {
 export default function App() {
   return (
     <ErrorBoundary>
+      <InteractiveEffects />
       <SapaMajaShell />
     </ErrorBoundary>
   );
