@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import {
   onAuthStateChanged,
   signInWithPopup,
@@ -52,7 +52,7 @@ import {
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { InteractiveEffects } from './components/InteractiveEffects';
 import { LoginView } from './components/LoginView';
-import { isSoundEnabled, playActionSound, setSoundEnabled } from './lib/soundEffects';
+import { isSoundEnabled, playActionSound, setSoundEnabled, speakIndonesian } from './lib/soundEffects';
 import { SchoolCrest } from './components/SchoolCrest';
 import { DashboardView } from './components/DashboardView';
 import { ScannerView } from './components/ScannerView';
@@ -108,6 +108,7 @@ function SapaMajaShell() {
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const [darkMode, setDarkMode] = useState(false);
   const [soundOn, setSoundOn] = useState(() => isSoundEnabled());
+  const pendingWelcomeRef = useRef(false);
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', darkMode);
@@ -375,12 +376,25 @@ function SapaMajaShell() {
     }
   }, [activeMenu, selectedMonth, todayAttendance.length, loadMonthAttendance]);
 
+  useEffect(() => {
+    if (!pendingWelcomeRef.current || !authReady || !firebaseUser) return;
+    if (userRole) {
+      pendingWelcomeRef.current = false;
+      const name = (firebaseUser.displayName || '').trim().split(/\s+/)[0];
+      speakIndonesian(name ? `Selamat datang, ${name}, di SAPA MAJA` : 'Selamat datang di SAPA MAJA');
+    } else if (unauthorizedEmail) {
+      pendingWelcomeRef.current = false;
+    }
+  }, [authReady, firebaseUser, userRole, unauthorizedEmail]);
+
   const handleGoogleLogin = async () => {
     setLoginLoading(true);
     setAuthError(null);
+    pendingWelcomeRef.current = true;
     try {
       await signInWithPopup(auth, googleProvider);
     } catch (err) {
+      pendingWelcomeRef.current = false;
       const msg = err instanceof Error ? err.message : '';
       if (!msg.includes('popup-closed-by-user')) {
         setAuthError('Gagal masuk dengan akun Google. Pastikan jendela pop-up tidak diblokir browser.');

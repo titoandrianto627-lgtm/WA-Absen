@@ -16,7 +16,7 @@ function resolveActionSpeech(btn: HTMLElement): string | null {
 
   // Auth
   if (label.includes('lanjutkan dengan google')) return 'Membuka login akun Google';
-  if (label.includes('keluar')) return 'Keluar dari aplikasi';
+  if (label.includes('keluar')) return 'Terima kasih';
 
   // Navigation menu items
   if (btn.closest('nav') || btn.closest('aside')) {
