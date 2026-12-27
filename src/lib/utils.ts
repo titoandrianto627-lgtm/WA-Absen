@@ -5,14 +5,20 @@ export const BOOTSTRAPPED_ADMIN_EMAIL = 'titoandrianto627@gmail.com';
 export const DEFAULT_CREST_URL = '/src/assets/images/sman1_majalaya_crest_1798338472017.jpg';
 export const LOGIN_CAMPUS_URL = '/src/assets/images/campus_majalaya_morning_1798338472700.jpg';
 
+export const WA_ONE_WAY_FOOTER =
+  '\n\n_Pesan ini dikirim otomatis satu arah oleh sistem SAPA MAJA. Mohon tidak membalas ke nomor ini._';
+
 export const DEFAULT_WA_TEMPLATE_PRESENT =
-  'Assalamualaikum Bapak/Ibu. Informasikan bahwa ananda {nama} (NIS {nis}, kelas {kelas}) telah hadir TEPAT WAKTU di {sekolah} pada {tanggal} pukul {waktu} WIB. Terima kasih.';
+  'Assalamualaikum Bapak/Ibu. Informasikan bahwa ananda {nama} (NIS {nis}, kelas {kelas}) telah hadir TEPAT WAKTU di {sekolah} pada {tanggal} pukul {waktu} WIB. Terima kasih.' +
+  WA_ONE_WAY_FOOTER;
 
 export const DEFAULT_WA_TEMPLATE_LATE =
-  'Assalamualaikum Bapak/Ibu. Informasikan bahwa ananda {nama} (NIS {nis}, kelas {kelas}) hadir TERLAMBAT {terlambat_menit} menit di {sekolah} pada {tanggal} pukul {waktu} WIB. Mohon perhatian dan pembinaannya.';
+  'Assalamualaikum Bapak/Ibu. Informasikan bahwa ananda {nama} (NIS {nis}, kelas {kelas}) hadir TERLAMBAT {terlambat_menit} menit di {sekolah} pada {tanggal} pukul {waktu} WIB. Mohon perhatian dan pembinaannya.' +
+  WA_ONE_WAY_FOOTER;
 
 export const DEFAULT_WA_TEMPLATE_ABSENT =
-  'Assalamualaikum Bapak/Ibu. Berdasarkan data {sekolah} tanggal {tanggal} hingga batas waktu absensi, ananda {nama} (NIS {nis}, kelas {kelas}) belum tercatat melakukan absensi QR Code. Mohon konfirmasi kepada wali kelas.';
+  'Assalamualaikum Bapak/Ibu. Berdasarkan data {sekolah} tanggal {tanggal} hingga batas waktu absensi, ananda {nama} (NIS {nis}, kelas {kelas}) belum tercatat melakukan absensi QR Code. Untuk konfirmasi, silakan hubungi wali kelas secara langsung.' +
+  WA_ONE_WAY_FOOTER;
 
 export const DEFAULT_SETTINGS: SchoolSettings = {
   schoolName: 'SMAN 1 MAJALAYA KAB. KARAWANG',

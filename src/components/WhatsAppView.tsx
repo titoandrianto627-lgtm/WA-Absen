@@ -419,6 +419,19 @@ export function WhatsAppView({
               </button>
             </div>
 
+            <div className="bg-sky-50 border border-sky-200 rounded-xl p-5 space-y-2 text-xs text-sky-900">
+              <p className="font-bold flex items-center gap-1.5">
+                <ShieldCheck className="w-4 h-4 text-sky-700 shrink-0" />
+                Mode Kirim Satu Arah (No-Reply)
+              </p>
+              <p className="leading-relaxed">
+                Server SAPA MAJA hanya mengirim pesan keluar dan <strong>tidak memiliki kotak masuk / webhook balasan</strong>. Setiap pesan otomatis diberi catatan <em>&ldquo;Mohon tidak membalas ke nomor ini&rdquo;</em> di bagian bawah.
+              </p>
+              <p className="text-[11px] text-sky-800 leading-relaxed">
+                Catatan: WhatsApp/Meta tidak menyediakan tombol untuk mengunci kolom ketik pada chat biasa di HP orang tua, sehingga balasan yang masuk tidak akan dibaca atau diproses oleh sistem.
+              </p>
+            </div>
+
             <div className="bg-slate-50 border border-slate-200 rounded-xl p-5 space-y-2.5 text-xs text-slate-700">
               <p className="font-bold text-slate-900">Kebutuhan Variabel Server (.env / Secrets)</p>
               <p className="leading-relaxed">

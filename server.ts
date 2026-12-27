@@ -162,13 +162,21 @@ async function createServer() {
     };
 
     const rawPhone = typeof body.phone === 'string' ? body.phone.trim() : '';
-    const message = typeof body.message === 'string' ? body.message.trim() : '';
+    const rawMessage = typeof body.message === 'string' ? body.message.trim() : '';
     const requestedMode = typeof body.mode === 'string' ? body.mode : 'simulasi';
 
-    if (!message || message.length > 1000) {
+    if (!rawMessage || rawMessage.length > 1000) {
       res.status(400).json({ ok: false, error: 'Pesan tidak valid (maksimal 1000 karakter).' });
       return;
     }
+
+    const oneWayFooter =
+      '\n\n_Pesan ini dikirim otomatis satu arah oleh sistem SAPA MAJA. Mohon tidak membalas ke nomor ini._';
+    const hasOneWayNote = /tidak membalas|satu arah|no-?reply/i.test(rawMessage);
+    const message =
+      !hasOneWayNote && rawMessage.length + oneWayFooter.length <= 1000
+        ? `${rawMessage}${oneWayFooter}`
+        : rawMessage;
 
     const normalizedPhone = normalizePhoneIndonesia(rawPhone);
     if (normalizedPhone.length < 9 || normalizedPhone.length > 16) {

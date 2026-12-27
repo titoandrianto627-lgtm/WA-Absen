@@ -53,6 +53,7 @@ import {
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { InteractiveEffects } from './components/InteractiveEffects';
 import { LoginView } from './components/LoginView';
+import { GlobalUsbScanner } from './components/GlobalUsbScanner';
 import { isSoundEnabled, playActionSound, setSoundEnabled, speakIndonesian } from './lib/soundEffects';
 import { SchoolCrest } from './components/SchoolCrest';
 import { DashboardView } from './components/DashboardView';
@@ -591,6 +592,14 @@ function SapaMajaShell() {
 
   return (
     <div className="min-h-screen bg-[#F2F3F5] dark:bg-[#0D1014] text-[#1A1D21] dark:text-slate-100 transition-colors">
+      <GlobalUsbScanner
+        enabled={Boolean(firebaseUser && userRole)}
+        settings={displaySettings}
+        students={students}
+        studentContacts={studentContacts}
+        holidays={holidays}
+        userRole={userRole}
+      />
       <div className="max-w-[1520px] mx-auto px-3 sm:px-5 py-3 sm:py-4 flex flex-col gap-4 min-h-screen print:p-0 print:gap-0 print:max-w-none">
         {/* TOP FLOATING BAR (Brand — Pill Nav — Profile & Actions) */}
         <header className="no-print sticky top-3 z-30 flex items-center justify-between gap-4 bg-white/95 dark:bg-[#151A21]/95 backdrop-blur-md border border-neutral-200/80 dark:border-white/10 rounded-full px-3 sm:px-4 py-2 shadow-[0_4px_20px_-8px_rgba(15,23,42,0.08)]">

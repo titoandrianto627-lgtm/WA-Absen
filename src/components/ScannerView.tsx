@@ -11,21 +11,12 @@ import {
   Search,
   Volume2,
 } from 'lucide-react';
-import { doc, getDoc, serverTimestamp, setDoc } from 'firebase/firestore';
-import { auth, db, handleFirestoreError, OperationType } from '../lib/firebase';
+import { getDayOperationalStatus, getJakartaNowParts } from '../lib/utils';
 import {
-  calculateLateness,
-  extractNisFromQr,
-  formatIndonesianDate,
-  getDayOperationalStatus,
-  getJakartaNowParts,
-  playScanBeep,
-  renderWaTemplate,
-  DEFAULT_WA_TEMPLATE_PRESENT,
-  DEFAULT_WA_TEMPLATE_LATE,
-} from '../lib/utils';
-import { speakIndonesian } from '../lib/soundEffects';
-import { sendAndLogWhatsApp } from '../lib/whatsappService';
+  announceHolidayVoice,
+  performAttendanceScan,
+  type ScanFeedback,
+} from '../lib/attendanceScan';
 import type {
   AttendanceMethod,
   AttendanceRecord,
@@ -43,17 +34,6 @@ interface ScannerViewProps {
   todayAttendance: AttendanceRecord[];
   holidays: Holiday[];
   userRole: UserRole;
-}
-
-interface ScanFeedback {
-  type: 'success' | 'late' | 'duplicate' | 'error';
-  title: string;
-  detail: string;
-  studentName?: string;
-  nis?: string;
-  className?: string;
-  timeText?: string;
-  waNote?: string;
 }
 
 export function ScannerView({
@@ -90,14 +70,6 @@ export function ScannerView({
     [nowParts.dateKey, holidays]
   );
 
-  const studentByNis = useMemo(() => {
-    const map = new Map<string, Student>();
-    for (const s of students) {
-      if (s.active) map.set(s.nis, s);
-    }
-    return map;
-  }, [students]);
-
   const stopCamera = useCallback(async () => {
     if (html5QrRef.current) {
       try {
@@ -125,13 +97,6 @@ export function ScannerView({
     }
   }, [opStatus.active, cameraActive, stopCamera]);
 
-  const announceHolidayVoice = useCallback((reason: string) => {
-    playScanBeep('error');
-    speakIndonesian(
-      `Mohon maaf, hari ini adalah hari libur, ${reason}. Pemindaian absensi tidak dapat dilakukan.`
-    );
-  }, []);
-
   useEffect(() => {
     if (opStatus.active) {
       holidaySpokenDateRef.current = '';
@@ -141,7 +106,7 @@ export function ScannerView({
       holidaySpokenDateRef.current = nowParts.dateKey;
       announceHolidayVoice(opStatus.reason);
     }
-  }, [opStatus.active, opStatus.reason, nowParts.dateKey, announceHolidayVoice]);
+  }, [opStatus.active, opStatus.reason, nowParts.dateKey]);
 
   useEffect(() => {
     if (scanMode === 'usb') {
@@ -151,166 +116,19 @@ export function ScannerView({
 
   const processScanCode = useCallback(
     async (rawCode: string, method: AttendanceMethod) => {
-      const user = auth.currentUser;
-      if (!user || processing) return;
-
-      const freshNow = getJakartaNowParts();
-      const freshOp = getDayOperationalStatus(freshNow.dateKey, holidays);
-      if (!freshOp.active) {
-        announceHolidayVoice(freshOp.reason);
-        setFeedback({
-          type: 'error',
-          title: 'Hari Libur — Pemindaian Ditolak',
-          detail: `Absensi tidak dibuka hari ini (${freshOp.reason}). Pemindaian siswa tidak dicatat ke sistem.`,
-        });
-        return;
-      }
-
-      const nis = extractNisFromQr(rawCode);
-      if (!nis) {
-        playScanBeep('error');
-        speakIndonesian('Format kode QR tidak valid');
-        setFeedback({
-          type: 'error',
-          title: 'Format QR Code Tidak Valid',
-          detail: 'Kode yang dipindai tidak dikenali atau kosong.',
-        });
-        return;
-      }
-
-      const student = studentByNis.get(nis);
-      if (!student) {
-        playScanBeep('error');
-        speakIndonesian('Data siswa tidak ditemukan');
-        setFeedback({
-          type: 'error',
-          title: 'Siswa Tidak Ditemukan',
-          detail: `NIS "${nis}" tidak terdaftar atau tidak aktif pada database siswa.`,
-        });
-        return;
-      }
-
-      const recordId = `${freshNow.dateKey}_${student.nis}`;
+      if (processing) return;
       setProcessing(true);
-
       try {
-        // Double-check Firestore document atomically to prevent duplicate scan in the same session
-        const ref = doc(db, 'attendance', recordId);
-        const existingSnap = await getDoc(ref);
-        if (existingSnap.exists()) {
-          const existingData = existingSnap.data() as AttendanceRecord;
-          playScanBeep('error');
-          speakIndonesian(`Maaf, ${student.name} sudah absen hari ini`);
-          setFeedback({
-            type: 'duplicate',
-            title: 'Sudah Absen Hari Ini',
-            detail: `QR Code untuk ${student.name} sudah dipindai pukul ${existingData.timeText} WIB. Pemindaian ganda ditolak.`,
-            studentName: student.name,
-            nis: student.nis,
-            className: student.className,
-            timeText: existingData.timeText,
-          });
-          return;
-        }
-
-        const { status, lateMinutes } = calculateLateness(freshNow.timeText, settings.entryDeadline);
-
-        await setDoc(ref, {
-          dateKey: freshNow.dateKey,
-          nis: student.nis,
-          studentName: student.name,
-          className: student.className,
-          timeText: freshNow.timeText,
-          status,
-          lateMinutes,
+        const result = await performAttendanceScan({
+          rawCode,
           method,
-          semester: settings.activeSemester,
-          recordedByUid: user.uid,
-          recordedByEmail: (user.email || '').toLowerCase(),
-          scannedAt: serverTimestamp(),
+          settings,
+          students,
+          studentContacts,
+          holidays,
+          userRole,
         });
-
-        let waNote = '';
-        if (settings.waAutoOnScan && settings.waMode !== 'nonaktif') {
-          const template =
-            status === 'terlambat'
-              ? settings.waTemplateLate || DEFAULT_WA_TEMPLATE_LATE
-              : settings.waTemplatePresent || DEFAULT_WA_TEMPLATE_PRESENT;
-          const message = renderWaTemplate(template, {
-            nama: student.name,
-            nis: student.nis,
-            kelas: student.className,
-            waktu: freshNow.timeText,
-            tanggal: formatIndonesianDate(freshNow.dateKey),
-            status: status === 'terlambat' ? 'TERLAMBAT' : 'TEPAT WAKTU',
-            terlambat_menit: lateMinutes,
-            sekolah: settings.schoolName,
-          });
-
-          const contact = studentContacts.get(student.nis);
-          try {
-            const res = await sendAndLogWhatsApp({
-              dateKey: freshNow.dateKey,
-              nis: student.nis,
-              studentName: student.name,
-              className: student.className,
-              eventType: status === 'terlambat' ? 'terlambat' : 'hadir',
-              phone: contact?.parentPhone || '',
-              message,
-              mode: settings.waMode,
-              isAdmin: userRole === 'admin',
-            });
-            waNote =
-              res.deliveryStatus === 'terkirim'
-                ? 'Notifikasi WhatsApp terkirim.'
-                : res.deliveryStatus === 'simulasi'
-                  ? 'Notifikasi WhatsApp dicatat (mode simulasi).'
-                  : res.deliveryStatus === 'menunggu'
-                    ? 'Notifikasi masuk antrean pengiriman Admin.'
-                    : `Notifikasi WA gagal: ${res.errorMessage || 'periksa nomor/gateway'}.`;
-          } catch {
-            waNote = 'Gagal mencatat log notifikasi WhatsApp.';
-          }
-        }
-
-        if (status === 'terlambat') {
-          playScanBeep('late');
-          speakIndonesian(`${student.name}, tercatat terlambat ${lateMinutes} menit`);
-          setFeedback({
-            type: 'late',
-            title: `Terlambat (${lateMinutes} menit)`,
-            detail: `Tercatat pukul ${freshNow.timeText} WIB · Melewati batas ${settings.entryDeadline} WIB`,
-            studentName: student.name,
-            nis: student.nis,
-            className: student.className,
-            timeText: freshNow.timeText,
-            waNote,
-          });
-        } else {
-          playScanBeep('ok');
-          speakIndonesian(`Terima kasih, ${student.name}, hadir tepat waktu`);
-          setFeedback({
-            type: 'success',
-            title: 'Hadir Tepat Waktu',
-            detail: `Tercatat pukul ${freshNow.timeText} WIB`,
-            studentName: student.name,
-            nis: student.nis,
-            className: student.className,
-            timeText: freshNow.timeText,
-            waNote,
-          });
-        }
-      } catch (error) {
-        if (error instanceof Error && error.message.toLowerCase().includes('permission')) {
-          handleFirestoreError(error, OperationType.WRITE, `attendance/${recordId}`);
-        }
-        playScanBeep('error');
-        speakIndonesian('Gagal menyimpan absensi');
-        setFeedback({
-          type: 'error',
-          title: 'Gagal Menyimpan Absensi',
-          detail: 'Pastikan siswa belum absen hari ini dan koneksi internet stabil.',
-        });
+        if (result) setFeedback(result);
       } finally {
         setProcessing(false);
         if (scanMode === 'usb') {
@@ -318,7 +136,7 @@ export function ScannerView({
         }
       }
     },
-    [announceHolidayVoice, holidays, processing, scanMode, settings, studentByNis, studentContacts, userRole]
+    [holidays, processing, scanMode, settings, studentContacts, students, userRole]
   );
 
   const handleUsbSubmit = (e: FormEvent) => {
@@ -503,7 +321,7 @@ export function ScannerView({
                     : 'Coba Scan (Hari Libur — Uji Suara)'}
               </button>
               <p className="text-xs text-slate-500 leading-relaxed">
-                Kolom input selalu siap menerima karakter dari USB scanner (otomatis mengirim saat scanner mengirimkan tombol Enter). Setiap QR hanya berlaku satu kali per hari.
+                USB QR Scanner aktif otomatis di seluruh halaman aplikasi (tidak harus membuka menu Scanner terlebih dahulu). Setiap QR hanya berlaku satu kali per hari.
               </p>
             </form>
           ) : (
